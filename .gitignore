@@ -1,0 +1,47 @@
+# Secrets & Local Env
+.env
+.env.local
+.env.*.local
+!*.env.example
+!**/.env.example
+
+# Local SQLite databases & runtime data
+backend/data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Flutter / Dart / Android / Gradle
+mobile_flutter/build/
+mobile_flutter/.dart_tool/
+mobile_flutter/.flutter-plugins
+mobile_flutter/.flutter-plugins-dependencies
+mobile_flutter/android/.gradle/
+mobile_flutter/android/local.properties
+mobile_flutter/android/app/debug/
+mobile_flutter/android/app/profile/
+mobile_flutter/android/app/release/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Legacy Expo reference app (replaced by mobile_flutter/)
+mobile/
+
+# Archives & OS clutter
+ai-pulse-server-deploy.zip
+*.zip
+.DS_Store
+Thumbs.db

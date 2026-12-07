@@ -1,0 +1,16 @@
+services:
+  ai-pulse-api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: ai-pulse-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - aipulse_data:/app/backend/data
+
+volumes:
+  aipulse_data:

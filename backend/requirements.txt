@@ -1,0 +1,9 @@
+fastapi>=0.121,<1
+uvicorn>=0.34,<1
+SQLAlchemy>=2.0.38,<2.1
+pydantic[email]>=2.10,<3
+pydantic-settings>=2.7,<3
+PyJWT>=2.10,<3
+httpx>=0.28,<1
+PyYAML>=6.0.2,<7
+tzdata>=2025.1

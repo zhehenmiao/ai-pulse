@@ -1,0 +1,692 @@
+openapi: 3.1.0
+info:
+  title: 智阶 (AI Pulse) API v2.0 — 大厂 AI Agent 实习面试通关版
+  version: 2.0.0
+  description: >
+    前后端共享接口契约 v2.0（唯一真相源）。
+    支持：8 大全栈 AI/Agent 面试赛道、105+ 面试题（含逐题即时判分与面试官追问点）、
+    60+ 专业名词与技术栈闪卡词典、以及支持「随堂助教 / 大厂面试官」双人格的 AI 助教。
+servers:
+  - url: http://localhost:8000
+    description: Local FastAPI development server
+
+tags:
+  - name: Health
+  - name: Auth
+  - name: Profile
+  - name: Curriculum
+  - name: Quiz
+  - name: Glossary
+  - name: Mistakes
+  - name: Tutor
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+
+    HealthResponse:
+      type: object
+      required: [status, database, tutor_mode, version]
+      properties:
+        status: { type: string, enum: [ok] }
+        database: { type: string, enum: [connected] }
+        tutor_mode: { type: string, enum: [live, fallback] }
+        llm_model: { type: string, nullable: true }
+        version: { type: string, example: "2.0.0" }
+
+    UserProfile:
+      type: object
+      required: [id, nickname, is_guest, xp, streak_days, daily_goal_target, created_at]
+      properties:
+        id: { type: string }
+        nickname: { type: string }
+        email: { type: string, nullable: true }
+        is_guest: { type: boolean }
+        xp: { type: integer, minimum: 0 }
+        streak_days: { type: integer, minimum: 0 }
+        daily_goal_target: { type: integer, default: 2 }
+        created_at: { type: string, format: date-time }
+
+    AuthResponse:
+      type: object
+      required: [access_token, token_type, user]
+      properties:
+        access_token: { type: string }
+        token_type: { type: string, enum: [bearer] }
+        user: { $ref: '#/components/schemas/UserProfile' }
+
+    GuestAuthRequest:
+      type: object
+      properties:
+        device_id: { type: string }
+        nickname: { type: string, nullable: true }
+
+    RegisterRequest:
+      type: object
+      required: [email, password, nickname]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 6 }
+        nickname: { type: string }
+        upgrade_guest_token: { type: string, nullable: true }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+
+    TrackMastery:
+      type: object
+      required: [track_id, title, completed_lessons, total_lessons, accuracy_rate]
+      properties:
+        track_id: { type: string }
+        title: { type: string }
+        completed_lessons: { type: integer }
+        total_lessons: { type: integer }
+        accuracy_rate: { type: number, minimum: 0, maximum: 1 }
+
+    UserSummaryResponse:
+      type: object
+      required:
+        - user
+        - daily_goal_done
+        - daily_goal_target
+        - completed_lessons_count
+        - total_lessons_count
+        - total_questions_answered
+        - overall_accuracy
+        - unresolved_mistakes_count
+        - mastered_terms_count
+        - total_terms_count
+        - next_recommended_lesson_id
+        - track_mastery
+      properties:
+        user: { $ref: '#/components/schemas/UserProfile' }
+        daily_goal_done: { type: integer }
+        daily_goal_target: { type: integer }
+        completed_lessons_count: { type: integer }
+        total_lessons_count: { type: integer }
+        total_questions_answered: { type: integer }
+        overall_accuracy: { type: number }
+        unresolved_mistakes_count: { type: integer }
+        mastered_terms_count: { type: integer }
+        total_terms_count: { type: integer }
+        next_recommended_lesson_id: { type: string, nullable: true }
+        track_mastery:
+          type: array
+          items: { $ref: '#/components/schemas/TrackMastery' }
+
+    LessonSummary:
+      type: object
+      required: [id, track_id, order, title, subtitle, estimated_minutes, xp_reward, question_count, status]
+      properties:
+        id: { type: string }
+        track_id: { type: string }
+        order: { type: integer }
+        title: { type: string }
+        subtitle: { type: string }
+        estimated_minutes: { type: integer }
+        xp_reward: { type: integer }
+        question_count: { type: integer }
+        status: { type: string, enum: [locked, available, reading_done, completed] }
+        best_score: { type: integer, nullable: true }
+
+    TrackItem:
+      type: object
+      required: [id, order, title, subtitle, level, role_focus, accent_color, icon, completed_count, total_count, lessons]
+      properties:
+        id: { type: string }
+        order: { type: integer }
+        title: { type: string }
+        subtitle: { type: string }
+        level: { type: string, enum: [基础核心, 面试高频, 工程实战, 架构进阶] }
+        role_focus: { type: string, example: "Agent 工程" }
+        accent_color: { type: string }
+        icon: { type: string }
+        completed_count: { type: integer }
+        total_count: { type: integer }
+        lessons:
+          type: array
+          items: { $ref: '#/components/schemas/LessonSummary' }
+
+    TracksResponse:
+      type: object
+      required: [tracks]
+      properties:
+        tracks:
+          type: array
+          items: { $ref: '#/components/schemas/TrackItem' }
+
+    LessonCard:
+      type: object
+      required: [id, type, badge, title, body]
+      properties:
+        id: { type: string }
+        type: { type: string, enum: [concept, comparison, code_prompt, takeaway] }
+        badge: { type: string }
+        title: { type: string }
+        body: { type: string }
+        highlight: { type: string, nullable: true }
+        code_block:
+          type: object
+          nullable: true
+          required: [label, content]
+          properties:
+            label: { type: string }
+            content: { type: string }
+        comparison:
+          type: object
+          nullable: true
+          required: [left_title, left_text, right_title, right_text]
+          properties:
+            left_title: { type: string }
+            left_text: { type: string }
+            right_title: { type: string }
+            right_text: { type: string }
+        bullets:
+          type: array
+          items: { type: string }
+          nullable: true
+
+    LessonDetailResponse:
+      type: object
+      required: [id, track_id, track_title, title, subtitle, estimated_minutes, xp_reward, status, cards, question_count, tutor_quick_prompts]
+      properties:
+        id: { type: string }
+        track_id: { type: string }
+        track_title: { type: string }
+        title: { type: string }
+        subtitle: { type: string }
+        estimated_minutes: { type: integer }
+        xp_reward: { type: integer }
+        status: { type: string, enum: [locked, available, reading_done, completed] }
+        cards:
+          type: array
+          items: { $ref: '#/components/schemas/LessonCard' }
+        question_count: { type: integer }
+        tutor_quick_prompts:
+          type: array
+          items: { type: string }
+
+    LessonCompleteResponse:
+      type: object
+      required: [lesson_id, status, xp_awarded, total_xp, streak_days]
+      properties:
+        lesson_id: { type: string }
+        status: { type: string, enum: [reading_done, completed] }
+        xp_awarded: { type: integer }
+        total_xp: { type: integer }
+        streak_days: { type: integer }
+
+    QuizOption:
+      type: object
+      required: [id, label, text]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        text: { type: string }
+
+    QuizQuestion:
+      type: object
+      required: [id, lesson_id, type, difficulty, interview_freq, role_tag, prompt, options, knowledge_tag]
+      properties:
+        id: { type: string }
+        lesson_id: { type: string }
+        type: { type: string, enum: [single_choice, true_false, scenario] }
+        difficulty: { type: string, enum: [基础, 进阶, 实战, 架构] }
+        interview_freq: { type: string, enum: [必考, 高频, 加分] }
+        role_tag: { type: string, example: "Agent工程" }
+        prompt: { type: string }
+        context_snippet: { type: string, nullable: true }
+        options:
+          type: array
+          items: { $ref: '#/components/schemas/QuizOption' }
+        knowledge_tag: { type: string }
+        related_terms:
+          type: array
+          items: { type: string }
+          default: []
+
+    QuizListResponse:
+      type: object
+      required: [lesson_id, lesson_title, questions]
+      properties:
+        lesson_id: { type: string }
+        lesson_title: { type: string }
+        questions:
+          type: array
+          items: { $ref: '#/components/schemas/QuizQuestion' }
+
+    QuizCheckRequest:
+      type: object
+      required: [question_id, selected_option_id]
+      properties:
+        question_id: { type: string }
+        selected_option_id: { type: string }
+
+    QuizQuestionResult:
+      type: object
+      required: [question_id, selected_option_id, correct_option_id, is_correct, explanation]
+      properties:
+        question_id: { type: string }
+        selected_option_id: { type: string }
+        correct_option_id: { type: string }
+        is_correct: { type: boolean }
+        explanation: { type: string }
+        wrong_hint: { type: string, nullable: true }
+        interview_answer: { type: string, nullable: true }
+        follow_up: { type: string, nullable: true }
+
+    QuizAnswerItem:
+      type: object
+      required: [question_id, selected_option_id]
+      properties:
+        question_id: { type: string }
+        selected_option_id: { type: string }
+
+    QuizSubmitRequest:
+      type: object
+      required: [mode, answers]
+      properties:
+        lesson_id: { type: string, nullable: true }
+        mode: { type: string, enum: [lesson, daily_sprint, mistake_review, role_drill] }
+        answers:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/QuizAnswerItem' }
+
+    QuizSubmitResponse:
+      type: object
+      required: [correct_count, total_count, score_percent, xp_awarded, total_xp, streak_days, lesson_completed, results]
+      properties:
+        correct_count: { type: integer }
+        total_count: { type: integer }
+        score_percent: { type: integer }
+        xp_awarded: { type: integer }
+        total_xp: { type: integer }
+        streak_days: { type: integer }
+        lesson_completed: { type: boolean }
+        results:
+          type: array
+          items: { $ref: '#/components/schemas/QuizQuestionResult' }
+
+    GlossaryTerm:
+      type: object
+      required: [id, term, chinese_name, category, hot_level, one_liner, interview_pitch, interview_trap, mastered]
+      properties:
+        id: { type: string }
+        term: { type: string }
+        chinese_name: { type: string }
+        category: { type: string, enum: [大模型原理, 训练与微调, 推理与部署, RAG 与检索, Agent 架构, 主流技术栈] }
+        hot_level: { type: string, enum: [必考, 高频, 加分] }
+        one_liner: { type: string }
+        interview_pitch: { type: string }
+        interview_trap: { type: string }
+        mastered: { type: boolean }
+
+    GlossaryResponse:
+      type: object
+      required: [terms, total_count, mastered_count]
+      properties:
+        terms:
+          type: array
+          items: { $ref: '#/components/schemas/GlossaryTerm' }
+        total_count: { type: integer }
+        mastered_count: { type: integer }
+
+    MistakeItem:
+      type: object
+      required: [question, lesson_title, last_selected_option_id, correct_option_id, explanation, wrong_count, updated_at]
+      properties:
+        question: { $ref: '#/components/schemas/QuizQuestion' }
+        lesson_title: { type: string }
+        last_selected_option_id: { type: string }
+        correct_option_id: { type: string }
+        explanation: { type: string }
+        interview_answer: { type: string, nullable: true }
+        follow_up: { type: string, nullable: true }
+        wrong_count: { type: integer }
+        updated_at: { type: string, format: date-time }
+
+    MistakesResponse:
+      type: object
+      required: [mistakes]
+      properties:
+        mistakes:
+          type: array
+          items: { $ref: '#/components/schemas/MistakeItem' }
+
+    TutorHistoryMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role: { type: string, enum: [user, assistant] }
+        content: { type: string }
+
+    TutorChatRequest:
+      type: object
+      required: [message]
+      properties:
+        lesson_id: { type: string, nullable: true }
+        question_id: { type: string, nullable: true }
+        term_id: { type: string, nullable: true }
+        selected_option_id: { type: string, nullable: true }
+        persona: { type: string, enum: [tutor, interviewer], default: tutor }
+        message: { type: string, minLength: 1, maxLength: 1200 }
+        history:
+          type: array
+          default: []
+          items: { $ref: '#/components/schemas/TutorHistoryMessage' }
+
+    TutorChatResponse:
+      type: object
+      required: [reply, mode, persona, follow_up_suggestions]
+      properties:
+        reply: { type: string }
+        mode: { type: string, enum: [live, fallback] }
+        persona: { type: string, enum: [tutor, interviewer] }
+        follow_up_suggestions:
+          type: array
+          items: { type: string }
+
+    TutorSuggestionsResponse:
+      type: object
+      required: [context_label, suggestions]
+      properties:
+        context_label: { type: string }
+        suggestions:
+          type: array
+          items: { type: string }
+
+paths:
+  /api/v1/health:
+    get:
+      tags: [Health]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HealthResponse' }
+
+  /api/v1/auth/guest:
+    post:
+      tags: [Auth]
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GuestAuthRequest' }
+      responses:
+        '200':
+          description: Guest session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '200':
+          description: Registered
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Logged in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+
+  /api/v1/me/summary:
+    get:
+      tags: [Profile]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Summary
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserSummaryResponse' }
+
+  /api/v1/tracks:
+    get:
+      tags: [Curriculum]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Tracks
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TracksResponse' }
+
+  /api/v1/lessons/{lesson_id}:
+    get:
+      tags: [Curriculum]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: lesson_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Lesson detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LessonDetailResponse' }
+
+  /api/v1/lessons/{lesson_id}/complete:
+    post:
+      tags: [Curriculum]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: lesson_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Completed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LessonCompleteResponse' }
+
+  /api/v1/lessons/{lesson_id}/quiz:
+    get:
+      tags: [Quiz]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: lesson_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Quiz list
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuizListResponse' }
+
+  /api/v1/quizzes/daily-sprint:
+    get:
+      tags: [Quiz]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: count
+          in: query
+          schema: { type: integer, default: 8, minimum: 1, maximum: 20 }
+        - name: track_id
+          in: query
+          schema: { type: string }
+        - name: role_tag
+          in: query
+          schema: { type: string }
+        - name: freq
+          in: query
+          schema: { type: string, enum: [必考, 高频, 加分] }
+      responses:
+        '200':
+          description: Sprint questions
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuizListResponse' }
+
+  /api/v1/quizzes/check:
+    post:
+      tags: [Quiz]
+      security: [{ BearerAuth: [] }]
+      summary: 逐题即时判分（返回正误、深度解析、30秒面试答法与二轮追问点）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuizCheckRequest' }
+      responses:
+        '200':
+          description: Single question result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuizQuestionResult' }
+
+  /api/v1/quizzes/submit:
+    post:
+      tags: [Quiz]
+      security: [{ BearerAuth: [] }]
+      summary: 完成整轮测验并统一结算 XP、连胜、完课状态与错题本
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuizSubmitRequest' }
+      responses:
+        '200':
+          description: Graded quiz result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuizSubmitResponse' }
+
+  /api/v1/glossary:
+    get:
+      tags: [Glossary]
+      security: [{ BearerAuth: [] }]
+      summary: 获取 AI / LLM / Agent 专业名词与技术栈词典
+      parameters:
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Glossary list
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GlossaryResponse' }
+
+  /api/v1/glossary/{term_id}/master:
+    post:
+      tags: [Glossary]
+      security: [{ BearerAuth: [] }]
+      summary: 切换专业名词闪卡的“已掌握”状态
+      parameters:
+        - name: term_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Updated mastery
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [term_id, mastered, mastered_count]
+                properties:
+                  term_id: { type: string }
+                  mastered: { type: boolean }
+                  mastered_count: { type: integer }
+
+  /api/v1/mistakes:
+    get:
+      tags: [Mistakes]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Mistakes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MistakesResponse' }
+
+  /api/v1/tutor/suggestions:
+    get:
+      tags: [Tutor]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: lesson_id
+          in: query
+          schema: { type: string }
+        - name: question_id
+          in: query
+          schema: { type: string }
+        - name: term_id
+          in: query
+          schema: { type: string }
+        - name: persona
+          in: query
+          schema: { type: string, enum: [tutor, interviewer], default: tutor }
+      responses:
+        '200':
+          description: Suggestions
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TutorSuggestionsResponse' }
+
+  /api/v1/tutor/chat:
+    post:
+      tags: [Tutor]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TutorChatRequest' }
+      responses:
+        '200':
+          description: Tutor or Interviewer reply
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TutorChatResponse' }
