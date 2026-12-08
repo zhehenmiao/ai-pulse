@@ -30,6 +30,21 @@ class AppSettings {
   final String? customGachaImagePath;
   final String? customAvatarImagePath;
 
+  // 5. BA 按键音效（合成电子玻璃音 + 本地自定义音频覆盖）
+  final bool sfxEnabled;
+  final double sfxVolume;
+  final Map<String, String> customSfxPaths;
+
+  // 6. 一加流体云 & 离线每日学习提醒
+  final bool fluidCloudAutoRaid;
+  final bool fluidCloudStudyPinned;
+  final bool eveningReminderEnabled;
+  final int eveningReminderHour;
+  final int eveningReminderMinute;
+  final bool noonReminderEnabled;
+  final int noonReminderHour;
+  final int noonReminderMinute;
+
   const AppSettings({
     this.hapticIntensity = HapticIntensity.medium,
     this.hapticButtons = true,
@@ -48,6 +63,17 @@ class AppSettings {
     this.customCampaignImagePath,
     this.customGachaImagePath,
     this.customAvatarImagePath,
+    this.sfxEnabled = true,
+    this.sfxVolume = 0.75,
+    this.customSfxPaths = const {},
+    this.fluidCloudAutoRaid = true,
+    this.fluidCloudStudyPinned = false,
+    this.eveningReminderEnabled = false,
+    this.eveningReminderHour = 20,
+    this.eveningReminderMinute = 30,
+    this.noonReminderEnabled = false,
+    this.noonReminderHour = 12,
+    this.noonReminderMinute = 30,
   });
 
   double get readingTextScale => fontScale.factor;
@@ -74,6 +100,17 @@ class AppSettings {
     bool clearCustomGacha = false,
     String? customAvatarImagePath,
     bool clearCustomAvatar = false,
+    bool? sfxEnabled,
+    double? sfxVolume,
+    Map<String, String>? customSfxPaths,
+    bool? fluidCloudAutoRaid,
+    bool? fluidCloudStudyPinned,
+    bool? eveningReminderEnabled,
+    int? eveningReminderHour,
+    int? eveningReminderMinute,
+    bool? noonReminderEnabled,
+    int? noonReminderHour,
+    int? noonReminderMinute,
   }) =>
       AppSettings(
         hapticIntensity: hapticIntensity ?? this.hapticIntensity,
@@ -101,6 +138,20 @@ class AppSettings {
         customAvatarImagePath: clearCustomAvatar
             ? null
             : (customAvatarImagePath ?? this.customAvatarImagePath),
+        sfxEnabled: sfxEnabled ?? this.sfxEnabled,
+        sfxVolume: sfxVolume ?? this.sfxVolume,
+        customSfxPaths: customSfxPaths ?? this.customSfxPaths,
+        fluidCloudAutoRaid: fluidCloudAutoRaid ?? this.fluidCloudAutoRaid,
+        fluidCloudStudyPinned:
+            fluidCloudStudyPinned ?? this.fluidCloudStudyPinned,
+        eveningReminderEnabled:
+            eveningReminderEnabled ?? this.eveningReminderEnabled,
+        eveningReminderHour: eveningReminderHour ?? this.eveningReminderHour,
+        eveningReminderMinute:
+            eveningReminderMinute ?? this.eveningReminderMinute,
+        noonReminderEnabled: noonReminderEnabled ?? this.noonReminderEnabled,
+        noonReminderHour: noonReminderHour ?? this.noonReminderHour,
+        noonReminderMinute: noonReminderMinute ?? this.noonReminderMinute,
       );
 
   Map<String, dynamic> toJson() => {
@@ -121,12 +172,29 @@ class AppSettings {
         'customCampaignImagePath': customCampaignImagePath,
         'customGachaImagePath': customGachaImagePath,
         'customAvatarImagePath': customAvatarImagePath,
+        'sfxEnabled': sfxEnabled,
+        'sfxVolume': sfxVolume,
+        'customSfxPaths': customSfxPaths,
+        'fluidCloudAutoRaid': fluidCloudAutoRaid,
+        'fluidCloudStudyPinned': fluidCloudStudyPinned,
+        'eveningReminderEnabled': eveningReminderEnabled,
+        'eveningReminderHour': eveningReminderHour,
+        'eveningReminderMinute': eveningReminderMinute,
+        'noonReminderEnabled': noonReminderEnabled,
+        'noonReminderHour': noonReminderHour,
+        'noonReminderMinute': noonReminderMinute,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     final rawCount = (json['sprintCount'] as num?)?.toInt() ?? 8;
     final safeCount = (rawCount == 5 || rawCount == 8 || rawCount == 12) ? rawCount : 8;
     final rawName = (json['senseiName'] as String?)?.trim();
+    final sfxMap = <String, String>{};
+    if (json['customSfxPaths'] is Map) {
+      (json['customSfxPaths'] as Map).forEach((k, v) {
+        if (v is String && v.isNotEmpty) sfxMap[k.toString()] = v;
+      });
+    }
     return AppSettings(
       hapticIntensity: HapticIntensity.fromKey(json['hapticIntensity'] as String?),
       hapticButtons: json['hapticButtons'] as bool? ?? true,
@@ -147,6 +215,17 @@ class AppSettings {
       customCampaignImagePath: json['customCampaignImagePath'] as String?,
       customGachaImagePath: json['customGachaImagePath'] as String?,
       customAvatarImagePath: json['customAvatarImagePath'] as String?,
+      sfxEnabled: json['sfxEnabled'] as bool? ?? true,
+      sfxVolume: ((json['sfxVolume'] as num?)?.toDouble() ?? 0.75).clamp(0.0, 1.0),
+      customSfxPaths: sfxMap,
+      fluidCloudAutoRaid: json['fluidCloudAutoRaid'] as bool? ?? true,
+      fluidCloudStudyPinned: json['fluidCloudStudyPinned'] as bool? ?? false,
+      eveningReminderEnabled: json['eveningReminderEnabled'] as bool? ?? false,
+      eveningReminderHour: (json['eveningReminderHour'] as num?)?.toInt() ?? 20,
+      eveningReminderMinute: (json['eveningReminderMinute'] as num?)?.toInt() ?? 30,
+      noonReminderEnabled: json['noonReminderEnabled'] as bool? ?? false,
+      noonReminderHour: (json['noonReminderHour'] as num?)?.toInt() ?? 12,
+      noonReminderMinute: (json['noonReminderMinute'] as num?)?.toInt() ?? 30,
     );
   }
 }
@@ -166,6 +245,7 @@ class SettingsController extends StateNotifier<AppSettings> {
     BaHaptics.enableQuiz = s.hapticQuiz;
     BaHaptics.reducedMotion = s.reducedMotion;
     BaHaptics.applyHighRefreshRate(s.lock120Hz);
+    BaHaptics.applySfxConfig(enabled: s.sfxEnabled, volume: s.sfxVolume);
   }
 
   Future<void> _load() async {
@@ -290,6 +370,98 @@ class SettingsController extends StateNotifier<AppSettings> {
       ),
     );
     BaHaptics.button();
+  }
+
+  Future<void> setSfxEnabled(bool value) async {
+    await _commit(state.copyWith(sfxEnabled: value));
+    if (value) BaHaptics.playSfx('click', force: true);
+  }
+
+  Future<void> setSfxVolume(double value) async {
+    await _commit(state.copyWith(sfxVolume: value.clamp(0.0, 1.0)));
+  }
+
+  Future<void> setCustomSfx(String slot, String? path) async {
+    final nextMap = Map<String, String>.from(state.customSfxPaths);
+    if (path == null) {
+      nextMap.remove(slot);
+      await BaHaptics.clearCustomSfx(slot);
+    } else {
+      nextMap[slot] = path;
+    }
+    await _commit(state.copyWith(customSfxPaths: nextMap));
+    BaHaptics.playSfx(slot, force: true);
+  }
+
+  Future<void> setFluidCloudAutoRaid(bool value) async {
+    await _commit(state.copyWith(fluidCloudAutoRaid: value));
+    BaHaptics.selection();
+  }
+
+  Future<void> setFluidCloudStudyPinned(bool value) async {
+    await _commit(state.copyWith(fluidCloudStudyPinned: value));
+    if (!value) {
+      await BaHaptics.stopFluidCloud();
+    }
+    BaHaptics.selection();
+  }
+
+  Future<void> setEveningReminder({
+    bool? enabled,
+    int? hour,
+    int? minute,
+  }) async {
+    final nextEn = enabled ?? state.eveningReminderEnabled;
+    final nextH = hour ?? state.eveningReminderHour;
+    final nextM = minute ?? state.eveningReminderMinute;
+    await _commit(
+      state.copyWith(
+        eveningReminderEnabled: nextEn,
+        eveningReminderHour: nextH,
+        eveningReminderMinute: nextM,
+      ),
+    );
+    if (nextEn) {
+      await BaHaptics.requestNotifPermission();
+      await BaHaptics.scheduleDailyReminder(
+        slot: 'evening',
+        hour: nextH,
+        minute: nextM,
+        title: 'SCHALE // ${state.senseiName}，今日夏莱执勤等你报到',
+        body: '免费单抽与主线词条关卡尚未清空，3 分钟刷一关保住连胜并领全勤 +150 青辉石！',
+      );
+    } else {
+      await BaHaptics.cancelDailyReminder('evening');
+    }
+  }
+
+  Future<void> setNoonReminder({
+    bool? enabled,
+    int? hour,
+    int? minute,
+  }) async {
+    final nextEn = enabled ?? state.noonReminderEnabled;
+    final nextH = hour ?? state.noonReminderHour;
+    final nextM = minute ?? state.noonReminderMinute;
+    await _commit(
+      state.copyWith(
+        noonReminderEnabled: nextEn,
+        noonReminderHour: nextH,
+        noonReminderMinute: nextM,
+      ),
+    );
+    if (nextEn) {
+      await BaHaptics.requestNotifPermission();
+      await BaHaptics.scheduleDailyReminder(
+        slot: 'noon',
+        hour: nextH,
+        minute: nextM,
+        title: 'MomoTalk // 午休 3 分钟 AI 词条闪记',
+        body: '老师，午饭后顺手刷 1 关词条拿 ★★★ 三星，轻松积攒经验升级哦~',
+      );
+    } else {
+      await BaHaptics.cancelDailyReminder('noon');
+    }
   }
 
   Future<void> resetDefaults() async {

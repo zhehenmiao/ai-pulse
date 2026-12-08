@@ -6,6 +6,7 @@ import '../theme/ba_tokens.dart';
 import '../utils/ba_haptics.dart';
 import '../widgets/ba_motion.dart';
 import '../widgets/ba_schale_ui.dart';
+import '../widgets/ba_sfx_fluid_settings_cards.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -382,6 +383,16 @@ class SettingsScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
+
+                        const SizedBox(height: 14),
+
+                        // 5. BA 按键音效与本地自定义音频
+                        const BaSfxSettingsCard(),
+
+                        const SizedBox(height: 14),
+
+                        // 6. 一加 ColorOS 17 流体云与离线定时学习提醒
+                        const BaFluidCloudNotifCard(),
 
                         const SizedBox(height: 16),
 

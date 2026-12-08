@@ -3,6 +3,8 @@ package com.example.ai_pulse
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.PlaybackParams
@@ -26,15 +28,21 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val DEVICE_CHANNEL = "ai_pulse/device"
         private const val REQ_PICK_IMAGE = 9042
+        private const val REQ_PICK_AUDIO = 9043
+        private const val REQ_POST_NOTIF = 9044
     }
 
     private var lockHighRefreshRate = true
     private var pendingImageResult: MethodChannel.Result? = null
     private var pendingImageSlot: String = "lobby"
+    private var pendingAudioResult: MethodChannel.Result? = null
+    private var pendingAudioSlot: String = "click"
+    private var pendingPermResult: MethodChannel.Result? = null
     private var deviceChannel: MethodChannel? = null
     private var mediaPlayer: MediaPlayer? = null
     private var systemTts: TextToSpeech? = null
     private var systemTtsReady = false
+    private var soundEngine: BaSoundEngine? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -88,6 +96,128 @@ class MainActivity : FlutterActivity() {
                         stopAllAudio()
                         result.success(true)
                     }
+                    "playSfx" -> {
+                        val key = call.argument<String>("key") ?: "click"
+                        soundEngine?.play(key)
+                        result.success(true)
+                    }
+                    "setSfxConfig" -> {
+                        val enabled = call.argument<Boolean>("enabled") ?: true
+                        val volume = (call.argument<Double>("volume") ?: 0.75).toFloat()
+                        soundEngine?.enabled = enabled
+                        soundEngine?.volume = volume.coerceIn(0f, 1f)
+                        result.success(true)
+                    }
+                    "pickCustomSfx" -> {
+                        val slot = (call.argument<String>("slot") ?: "click")
+                            .replace(Regex("[^a-zA-Z0-9_-]"), "")
+                        pendingAudioResult?.success(null)
+                        pendingAudioResult = result
+                        pendingAudioSlot = if (slot.isEmpty()) "click" else slot
+                        try {
+                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "audio/*"
+                            }
+                            @Suppress("DEPRECATION")
+                            startActivityForResult(intent, REQ_PICK_AUDIO)
+                        } catch (e: Throwable) {
+                            pendingAudioResult = null
+                            result.error("PICK_AUDIO_FAILED", e.message, null)
+                        }
+                    }
+                    "clearCustomSfx" -> {
+                        val slot = call.argument<String>("slot")
+                        if (slot.isNullOrBlank()) {
+                            soundEngine?.clearAllCustomSlots()
+                        } else {
+                            soundEngine?.clearCustomSlot(slot)
+                        }
+                        result.success(true)
+                    }
+                    "getNotifStatus" -> {
+                        result.success(FluidCloudManager.getStatus(this))
+                    }
+                    "requestNotifPermission" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            val granted = checkSelfPermission(
+                                android.Manifest.permission.POST_NOTIFICATIONS
+                            ) == PackageManager.PERMISSION_GRANTED
+                            if (granted) {
+                                result.success(FluidCloudManager.getStatus(this))
+                            } else {
+                                pendingPermResult?.success(FluidCloudManager.getStatus(this))
+                                pendingPermResult = result
+                                requestPermissions(
+                                    arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                                    REQ_POST_NOTIF
+                                )
+                            }
+                        } else {
+                            result.success(FluidCloudManager.getStatus(this))
+                        }
+                    }
+                    "openNotifSettings" -> {
+                        FluidCloudManager.openNotificationSettings(this)
+                        result.success(true)
+                    }
+                    "openPromotedSettings" -> {
+                        FluidCloudManager.openPromotedSettings(this)
+                        result.success(true)
+                    }
+                    "startFluidCloud" -> {
+                        val title = call.argument<String>("title") ?: "智阶 · 夏莱执勤中"
+                        val body = call.argument<String>("body") ?: "点击快速返回学习"
+                        val shortChip = call.argument<String>("shortChip") ?: "夏莱执勤"
+                        val subText = call.argument<String>("subText") ?: "SCHALE"
+                        val progress = call.argument<Int>("progress") ?: 50
+                        val maxProgress = call.argument<Int>("maxProgress") ?: 100
+                        val colorStr = call.argument<String>("accentHex") ?: "#128AFA"
+                        val accentInt = try {
+                            Color.parseColor(colorStr)
+                        } catch (_: Throwable) {
+                            Color.parseColor("#128AFA")
+                        }
+                        val countdownEnd = (call.argument<Number>("countdownEndMillis"))?.toLong()
+                        val ok = FluidCloudManager.showOrUpdateFluidCloud(
+                            context = this,
+                            title = title,
+                            body = body,
+                            shortChip = shortChip,
+                            subText = subText,
+                            progress = progress,
+                            maxProgress = maxProgress,
+                            accentHex = accentInt,
+                            countdownEndMillis = countdownEnd,
+                        )
+                        result.success(ok)
+                    }
+                    "stopFluidCloud" -> {
+                        FluidCloudManager.cancelFluidCloud(this)
+                        result.success(true)
+                    }
+                    "sendTestNotification" -> {
+                        val title = call.argument<String>("title") ?: "MomoTalk · 夏莱助教"
+                        val body = call.argument<String>("body") ?: "老师，通知通道测试成功！今天也要继续加油哦~"
+                        val ok = FluidCloudManager.sendInstantNotification(this, title, body)
+                        result.success(ok)
+                    }
+                    "scheduleReminder" -> {
+                        val slot = call.argument<String>("slot") ?: "evening"
+                        val hour = call.argument<Int>("hour") ?: 20
+                        val minute = call.argument<Int>("minute") ?: 30
+                        val title = call.argument<String>("title") ?: "SCHALE // 夏莱执勤提醒"
+                        val body = call.argument<String>("body") ?: "老师，今天的词条关卡、总力战和免费单抽在等你哦！"
+                        FluidCloudManager.scheduleDailyReminder(
+                            this, slot, hour, minute, title, body
+                        )
+                        result.success(true)
+                    }
+                    "cancelReminder" -> {
+                        val slot = call.argument<String>("slot") ?: "evening"
+                        FluidCloudManager.cancelDailyReminder(this, slot)
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -123,12 +253,55 @@ class MainActivity : FlutterActivity() {
             } catch (e: Throwable) {
                 cb.error("COPY_FAILED", e.message, null)
             }
+        } else if (requestCode == REQ_PICK_AUDIO) {
+            val cb = pendingAudioResult
+            pendingAudioResult = null
+            if (cb == null) return
+            val uri = data?.data
+            if (resultCode != Activity.RESULT_OK || uri == null) {
+                cb.success(null)
+                return
+            }
+            try {
+                val sfxDir = File(filesDir, "custom_sfx")
+                if (!sfxDir.exists()) sfxDir.mkdirs()
+                sfxDir.listFiles()?.forEach { f ->
+                    if (f.name.startsWith("${pendingAudioSlot}_")) {
+                        f.delete()
+                    }
+                }
+                val dest = File(sfxDir, "${pendingAudioSlot}_${System.currentTimeMillis()}.aud")
+                contentResolver.openInputStream(uri)?.use { input ->
+                    dest.outputStream().use { output ->
+                        input.copyTo(output)
+                    }
+                }
+                soundEngine?.reloadSlot(pendingAudioSlot)
+                cb.success(dest.absolutePath)
+            } catch (e: Throwable) {
+                cb.error("AUDIO_COPY_FAILED", e.message, null)
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_POST_NOTIF) {
+            val cb = pendingPermResult
+            pendingPermResult = null
+            cb?.success(FluidCloudManager.getStatus(this))
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyRefreshRate()
+        FluidCloudManager.ensureChannels(this)
+        soundEngine = BaSoundEngine(this)
     }
 
     override fun onResume() {
@@ -138,6 +311,8 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         stopAllAudio()
+        soundEngine?.release()
+        soundEngine = null
         try {
             systemTts?.shutdown()
         } catch (_: Throwable) {}

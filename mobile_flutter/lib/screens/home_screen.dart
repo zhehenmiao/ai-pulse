@@ -17,6 +17,7 @@ import 'mission_stages_screen.dart';
 import 'practice_screen.dart';
 import 'profile_screen.dart';
 import 'recruit_screen.dart';
+import 'settings_screen.dart';
 import 'total_assault_screen.dart';
 
 /// 图 1 复刻：竖屏沉浸式《碧蓝档案》夏莱（SCHALE）大厅主界面
@@ -35,6 +36,29 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _hideHud = false;
   int _greetingIdx = 0;
+  String? _lastPinnedCapsuleSig;
+
+  void _pushPinnedStudyCapsule({
+    required AppSettings settings,
+    required SenseiLevelInfo levelInfo,
+    required int doneCount,
+    required int totalCount,
+    required int pyroxenes,
+    required int stars,
+  }) {
+    final expLabel = levelInfo.isMax
+        ? 'MAX'
+        : 'EXP ${levelInfo.currentLevelXp}/${levelInfo.xpNeededForNext}';
+    BaHaptics.updateFluidCloud(
+      title: 'Lv.${levelInfo.level} ${settings.senseiName} · 夏莱执勤 $doneCount/$totalCount',
+      body: '$expLabel · 青辉石 $pyroxenes · 主线词条 ★$stars/93',
+      shortChip: 'Lv.${levelInfo.level} $doneCount/$totalCount',
+      subText: 'SCHALE // Lv.${levelInfo.level}',
+      progress: (doneCount * 25).clamp(5, 100),
+      maxProgress: 100,
+      accentHex: '#128AFA',
+    );
+  }
 
   static const _greetings = [
     '欢迎回到夏莱！点右下角「任务」开始今天的学习作战吧~',
@@ -288,6 +312,87 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  // One-tap ColorOS 17 Fluid Cloud Level & Daily Mission Capsule Toggle
+                  Consumer(
+                    builder: (_, ref2, __) {
+                      final st = ref2.watch(settingsProvider);
+                      final lvl = SenseiLevelInfo.fromXp(
+                        (app.summary?.user.xp ?? 0) + campaign.bonusXp,
+                      );
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFF8FF),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: st.fluidCloudStudyPinned
+                                ? BaColors.brandPrimary
+                                : BaColors.borderSky,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.cloud_done_rounded,
+                              size: 19,
+                              color: BaColors.brandPrimary,
+                            ),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    '一加流体云常驻胶囊（含等级）',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: BaColors.inkPrimary,
+                                    ),
+                                  ),
+                                  Text(
+                                    '挖孔胶囊显示「Lv.${lvl.level} ${m.doneCount}/${m.totalCount}」+ 锁屏进度卡',
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      color: BaColors.inkSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Switch(
+                              value: st.fluidCloudStudyPinned,
+                              activeThumbColor: BaColors.brandPrimary,
+                              onChanged: (v) async {
+                                if (v) {
+                                  await BaHaptics.requestNotifPermission();
+                                  await ref2
+                                      .read(settingsProvider.notifier)
+                                      .setFluidCloudStudyPinned(true);
+                                  _pushPinnedStudyCapsule(
+                                    settings: st,
+                                    levelInfo: lvl,
+                                    doneCount: m.doneCount,
+                                    totalCount: m.totalCount,
+                                    pyroxenes: gacha.pyroxenes,
+                                    stars: campaign.totalNormalStars,
+                                  );
+                                } else {
+                                  await ref2
+                                      .read(settingsProvider.notifier)
+                                      .setFluidCloudStudyPinned(false);
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
@@ -332,6 +437,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final dailyDone = missions.doneCount;
     final dailyTarget = missions.totalCount;
     final mistakesCount = app.mistakes.length;
+
+    // Live-sync pinned ColorOS 17 Fluid Cloud capsule whenever level / XP / missions change
+    if (settings.fluidCloudStudyPinned) {
+      final sig =
+          '${settings.senseiName}:${levelInfo.level}:${levelInfo.currentLevelXp}:$dailyDone:${gacha.pyroxenes}:${campaign.totalNormalStars}';
+      if (sig != _lastPinnedCapsuleSig) {
+        _lastPinnedCapsuleSig = sig;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _pushPinnedStudyCapsule(
+            settings: settings,
+            levelInfo: levelInfo,
+            doneCount: dailyDone,
+            totalCount: dailyTarget,
+            pyroxenes: gacha.pyroxenes,
+            stars: campaign.totalNormalStars,
+          );
+        });
+      }
+    } else {
+      _lastPinnedCapsuleSig = null;
+    }
     final hasCustomLobby = !settings.pureTerminalMode &&
         hasValidCustomImage(settings.customLobbyImagePath);
 
@@ -468,12 +595,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     onTap: () {
                                       BaHaptics.selection();
                                       Navigator.of(context).push(
-                                        baPageRoute(
-                                          const BaGameSubScreen(
-                                            title: '老师档案与设置',
-                                            child: ProfileScreen(),
-                                          ),
-                                        ),
+                                        baPageRoute(const SettingsScreen()),
                                       );
                                     },
                                     child: Container(

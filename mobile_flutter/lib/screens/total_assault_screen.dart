@@ -7,6 +7,7 @@ import '../models/api_models.dart';
 import '../providers/app_provider.dart';
 import '../providers/campaign_provider.dart';
 import '../providers/gacha_provider.dart';
+import '../providers/settings_provider.dart';
 import '../theme/ba_tokens.dart';
 import '../utils/ba_haptics.dart';
 import '../widgets/ba_game_chrome.dart';
@@ -60,7 +61,32 @@ class _TotalAssaultScreenState extends ConsumerState<TotalAssaultScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    if (_phase == 1 && !ref.read(settingsProvider).fluidCloudStudyPinned) {
+      BaHaptics.stopFluidCloud();
+    }
     super.dispose();
+  }
+
+  void _syncRaidFluidCloud() {
+    final settings = ref.read(settingsProvider);
+    if (!settings.fluidCloudAutoRaid) return;
+    final app = ref.read(appControllerProvider);
+    final campaign = ref.read(campaignProvider);
+    final lvl = SenseiLevelInfo.fromXp((app.summary?.user.xp ?? 0) + campaign.bonusXp);
+    final hpPct = _bossMaxHp > 0 ? ((_bossHp * 100) / _bossMaxHp).round() : 0;
+    final dealt = (_bossMaxHp - _bossHp).clamp(0, _bossMaxHp);
+    BaHaptics.updateFluidCloud(
+      title: 'Lv.${lvl.level} ${settings.senseiName} · ${_boss.name}',
+      body:
+          '${_difficulty.label} · Q${_qIndex + 1}/${_questions.length} · 连击 ${_combo}x · Boss 剩余 $hpPct%',
+      shortChip: 'Lv.${lvl.level} $hpPct%',
+      subText: '总力战 // Lv.${lvl.level}',
+      progress: dealt == 0 ? 1 : dealt,
+      maxProgress: math.max(1, _bossMaxHp),
+      accentHex: '#FF3B6B',
+      countdownEndMillis:
+          DateTime.now().millisecondsSinceEpoch + _secondsLeft * 1000,
+    );
   }
 
   TotalAssaultBoss get _boss =>
@@ -134,6 +160,7 @@ class _TotalAssaultScreenState extends ConsumerState<TotalAssaultScreen> {
         _missed.clear();
         _phase = 1;
       });
+      _syncRaidFluidCloud();
 
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!mounted || _phase != 1) {
@@ -191,6 +218,7 @@ class _TotalAssaultScreenState extends ConsumerState<TotalAssaultScreen> {
             ? 'CRIT -$dmg HP · ${nextCombo}x COMBO!'
             : 'HIT -$dmg HP';
       });
+      _syncRaidFluidCloud();
     } else {
       BaHaptics.quizWrong();
       _missed.add((q: q, r: result));
@@ -206,6 +234,7 @@ class _TotalAssaultScreenState extends ConsumerState<TotalAssaultScreen> {
             ? 'GUARD BREAK! 护盾 -1 · Boss 回血 +$bossHeal'
             : 'GUARD BREAK! 面试信心 -1';
       });
+      _syncRaidFluidCloud();
     }
   }
 
@@ -225,6 +254,9 @@ class _TotalAssaultScreenState extends ConsumerState<TotalAssaultScreen> {
 
   Future<void> _finishRaid({required bool timedOut}) async {
     _timer?.cancel();
+    if (!ref.read(settingsProvider).fluidCloudStudyPinned) {
+      BaHaptics.stopFluidCloud();
+    }
     final total = math.max(1, _questions.length);
     final accuracy = _correctCount / total;
     final victory = !timedOut && _hearts > 0 && (accuracy >= 0.6 || _bossHp <= 0);

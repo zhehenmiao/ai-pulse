@@ -40,6 +40,8 @@ class BaHaptics {
   static bool enablePaging = true;
   static bool enableQuiz = true;
   static bool reducedMotion = false;
+  static bool sfxEnabled = true;
+  static double sfxVolume = 0.75;
 
   static bool get _isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -62,6 +64,186 @@ class BaHaptics {
     }
   }
 
+  // ---------- BA 风格按键音效（原生 SoundPool，<5ms 零延迟） ----------
+
+  static Future<void> applySfxConfig({
+    required bool enabled,
+    required double volume,
+  }) async {
+    sfxEnabled = enabled;
+    sfxVolume = volume.clamp(0.0, 1.0);
+    if (!_isAndroid) return;
+    try {
+      await _channel.invokeMethod<bool>('setSfxConfig', {
+        'enabled': sfxEnabled,
+        'volume': sfxVolume,
+      });
+    } catch (_) {}
+  }
+
+  static void playSfx(String key, {bool force = false}) {
+    if (!_isAndroid) return;
+    if (!force && (!sfxEnabled || sfxVolume <= 0.01)) return;
+    try {
+      _channel.invokeMethod<bool>('playSfx', {'key': key});
+    } catch (_) {}
+  }
+
+  static Future<String?> pickCustomSfx(String slot) async {
+    if (!_isAndroid) return null;
+    try {
+      return await _channel.invokeMethod<String>('pickCustomSfx', {'slot': slot});
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> clearCustomSfx([String? slot]) async {
+    if (!_isAndroid) return;
+    try {
+      await _channel.invokeMethod<bool>('clearCustomSfx', {'slot': slot ?? ''});
+    } catch (_) {}
+  }
+
+  // ---------- 一加 ColorOS 17 流体云（Android 16+ Live Updates）& 通知系统 ----------
+
+  static Future<({bool notificationsEnabled, bool canPostPromoted, int sdkInt, bool isCapsuleActive})>
+      getNotifStatus() async {
+    if (!_isAndroid) {
+      return (
+        notificationsEnabled: false,
+        canPostPromoted: false,
+        sdkInt: 0,
+        isCapsuleActive: false,
+      );
+    }
+    try {
+      final raw = await _channel.invokeMethod<Map<Object?, Object?>>('getNotifStatus');
+      return (
+        notificationsEnabled: raw?['notificationsEnabled'] == true,
+        canPostPromoted: raw?['canPostPromoted'] == true,
+        sdkInt: (raw?['sdkInt'] as num?)?.toInt() ?? 0,
+        isCapsuleActive: raw?['isCapsuleActive'] == true,
+      );
+    } catch (_) {
+      return (
+        notificationsEnabled: false,
+        canPostPromoted: false,
+        sdkInt: 0,
+        isCapsuleActive: false,
+      );
+    }
+  }
+
+  static Future<({bool notificationsEnabled, bool canPostPromoted, int sdkInt, bool isCapsuleActive})>
+      requestNotifPermission() async {
+    if (!_isAndroid) return getNotifStatus();
+    try {
+      final raw = await _channel.invokeMethod<Map<Object?, Object?>>('requestNotifPermission');
+      return (
+        notificationsEnabled: raw?['notificationsEnabled'] == true,
+        canPostPromoted: raw?['canPostPromoted'] == true,
+        sdkInt: (raw?['sdkInt'] as num?)?.toInt() ?? 0,
+        isCapsuleActive: raw?['isCapsuleActive'] == true,
+      );
+    } catch (_) {
+      return getNotifStatus();
+    }
+  }
+
+  static Future<void> openNotifSettings() async {
+    if (!_isAndroid) return;
+    try {
+      await _channel.invokeMethod<bool>('openNotifSettings');
+    } catch (_) {}
+  }
+
+  static Future<void> openPromotedSettings() async {
+    if (!_isAndroid) return;
+    try {
+      await _channel.invokeMethod<bool>('openPromotedSettings');
+    } catch (_) {}
+  }
+
+  /// 点亮 / 更新一加 ColorOS 17 流体云挖孔胶囊（支持携带 Lv 等级、进度条与倒计时）
+  static Future<bool> updateFluidCloud({
+    required String title,
+    required String body,
+    required String shortChip,
+    String subText = 'SCHALE',
+    int progress = 50,
+    int maxProgress = 100,
+    String accentHex = '#128AFA',
+    int? countdownEndMillis,
+  }) async {
+    if (!_isAndroid) return false;
+    try {
+      final ok = await _channel.invokeMethod<bool>('startFluidCloud', {
+        'title': title,
+        'body': body,
+        'shortChip': shortChip,
+        'subText': subText,
+        'progress': progress,
+        'maxProgress': maxProgress,
+        'accentHex': accentHex,
+        if (countdownEndMillis != null)
+          'countdownEndMillis': countdownEndMillis,
+      });
+      return ok == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> stopFluidCloud() async {
+    if (!_isAndroid) return;
+    try {
+      await _channel.invokeMethod<bool>('stopFluidCloud');
+    } catch (_) {}
+  }
+
+  static Future<bool> sendTestNotification({
+    required String title,
+    required String body,
+  }) async {
+    if (!_isAndroid) return false;
+    try {
+      final ok = await _channel.invokeMethod<bool>('sendTestNotification', {
+        'title': title,
+        'body': body,
+      });
+      return ok == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> scheduleDailyReminder({
+    required String slot,
+    required int hour,
+    required int minute,
+    required String title,
+    required String body,
+  }) async {
+    if (!_isAndroid) return;
+    try {
+      await _channel.invokeMethod<bool>('scheduleReminder', {
+        'slot': slot,
+        'hour': hour,
+        'minute': minute,
+        'title': title,
+        'body': body,
+      });
+    } catch (_) {}
+  }
+
+  static Future<void> cancelDailyReminder(String slot) async {
+    if (!_isAndroid) return;
+    try {
+      await _channel.invokeMethod<bool>('cancelReminder', {'slot': slot});
+    } catch (_) {}
+  }
+
   /// 抽卡签字划动时的细腻脉冲触感
   static void gachaSignTick() {
     if (!_shouldTrigger(HapticScene.paging)) return;
@@ -75,8 +257,9 @@ class BaHaptics {
     );
   }
 
-  /// 抽卡拆封出彩 / 蓝转粉逆转大爆发震动
+  /// 抽卡拆封出彩 / 蓝转粉逆转大爆发震动 + 粉彩升调音效
   static void gachaSsrBurst() {
+    playSfx('gacha_ssr');
     if (intensity == HapticIntensity.off) return;
     _nativeOrFallback(
       softMs: 18,
@@ -145,6 +328,7 @@ class BaHaptics {
 
   /// 轻点筛选胶囊、开关、Tab 切换
   static void selection() {
+    playSfx('select');
     if (!_shouldTrigger(HapticScene.buttons)) return;
     _nativeOrFallback(
       softMs: 8,
@@ -158,6 +342,7 @@ class BaHaptics {
 
   /// 主按钮、卡片点击、发送消息
   static void button() {
+    playSfx('click');
     if (!_shouldTrigger(HapticScene.buttons)) return;
     _nativeOrFallback(
       softMs: 10,
@@ -171,6 +356,7 @@ class BaHaptics {
 
   /// 3D 翻卡、微课左右翻页
   static void paging() {
+    playSfx('page');
     if (!_shouldTrigger(HapticScene.paging)) return;
     _nativeOrFallback(
       softMs: 9,
@@ -182,8 +368,9 @@ class BaHaptics {
     );
   }
 
-  /// 答题判分正确（清脆双脉冲上升感）
+  /// 答题判分正确（清脆双脉冲上升感 + 星光和弦）
   static void quizCorrect() {
+    playSfx('correct');
     if (!_shouldTrigger(HapticScene.quiz)) return;
     _nativeOrFallback(
       softMs: 10,
@@ -196,8 +383,9 @@ class BaHaptics {
     );
   }
 
-  /// 答题判分错误（明显双振提醒）
+  /// 答题判分错误（明显双振提醒 + 柔和提示音）
   static void quizWrong() {
+    playSfx('wrong');
     if (!_shouldTrigger(HapticScene.quiz)) return;
     _nativeOrFallback(
       softMs: 14,
@@ -212,6 +400,7 @@ class BaHaptics {
 
   /// 通关/连接成功提示
   static void celebrate() {
+    playSfx('celebrate');
     if (!_shouldTrigger(HapticScene.quiz)) return;
     _nativeOrFallback(
       softMs: 12,
