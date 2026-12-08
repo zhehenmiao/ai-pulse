@@ -137,6 +137,7 @@ class _PagedAttentionDemoState extends State<PagedAttentionDemo> {
       children: [
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
             DemoChip(
               label: 'PagedAttention 分页（94%）',
@@ -353,6 +354,7 @@ class _HnswDemoState extends State<HnswDemo> {
       children: [
         Wrap(
           spacing: 7,
+          runSpacing: 8,
           children: [
             DemoChip(label: '1. 高铁粗跳', active: _layer == 0, onTap: () => setState(() => _layer = 0)),
             DemoChip(label: '2. 地铁缩圈', active: _layer == 1, onTap: () => setState(() => _layer = 1)),
@@ -439,6 +441,7 @@ class _HybridRrfDemoState extends State<HybridRrfDemo> {
       children: [
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
             DemoChip(
               label: 'RRF 融合总榜',
@@ -660,6 +663,7 @@ class _McpDemoState extends State<McpDemo> {
       children: [
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
             DemoChip(
               label: 'MCP 统一协议（M+N）',

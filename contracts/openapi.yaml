@@ -334,7 +334,7 @@ components:
         id: { type: string }
         term: { type: string }
         chinese_name: { type: string }
-        category: { type: string, enum: [大模型原理, 训练与微调, 推理与部署, RAG 与检索, Agent 架构, 主流技术栈] }
+        category: { type: string, enum: [入门基石, 大模型原理, 训练与微调, 推理与部署, RAG 与检索, Agent 架构, 主流技术栈] }
         hot_level: { type: string, enum: [必考, 高频, 加分] }
         one_liner: { type: string }
         interview_pitch: { type: string }
@@ -414,6 +414,51 @@ components:
         suggestions:
           type: array
           items: { type: string }
+
+    TutorLlmConfigRequest:
+      type: object
+      properties:
+        base_url: { type: string, minLength: 1, maxLength: 300, default: https://api.deepseek.com/v1 }
+        api_key: { type: string, maxLength: 300, default: '' }
+        model: { type: string, minLength: 1, maxLength: 120, default: deepseek-flash }
+
+    TutorLlmConfigResponse:
+      type: object
+      required: [configured, source, base_url, model]
+      properties:
+        configured: { type: boolean }
+        source: { type: string, enum: [synced, env, none] }
+        base_url: { type: string }
+        model: { type: string }
+        masked_key: { type: string, nullable: true }
+
+    TtsConfigRequest:
+      type: object
+      properties:
+        base_url: { type: string, minLength: 1, maxLength: 300, default: https://api.breeze.blue/v1 }
+        api_key: { type: string, maxLength: 300, default: '' }
+        model: { type: string, minLength: 1, maxLength: 120, default: breeze-tts-2 }
+        voice: { type: string, minLength: 1, maxLength: 160, default: alloy }
+        speed: { type: number, minimum: 0.5, maximum: 2.0, default: 1.0 }
+
+    TtsConfigResponse:
+      type: object
+      required: [configured, base_url, model, voice, speed]
+      properties:
+        configured: { type: boolean }
+        base_url: { type: string }
+        model: { type: string }
+        voice: { type: string }
+        speed: { type: number }
+        masked_key: { type: string, nullable: true }
+
+    TtsSpeakRequest:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 2500 }
+        voice: { type: string, nullable: true, maxLength: 160 }
+        speed: { type: number, nullable: true, minimum: 0.5, maximum: 2.0 }
 
 paths:
   /api/v1/health:
@@ -690,3 +735,69 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TutorChatResponse' }
+
+  /api/v1/tutor/llm-config:
+    get:
+      tags: [Tutor]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Current server LLM config status (masked)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TutorLlmConfigResponse' }
+    put:
+      tags: [Tutor]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TutorLlmConfigRequest' }
+      responses:
+        '200':
+          description: Synced runtime LLM config to server SQLite
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TutorLlmConfigResponse' }
+
+  /api/v1/tts/config:
+    get:
+      tags: [TTS]
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: Current server TTS config status (masked)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TtsConfigResponse' }
+    put:
+      tags: [TTS]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TtsConfigRequest' }
+      responses:
+        '200':
+          description: Synced runtime TTS config to server SQLite
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TtsConfigResponse' }
+
+  /api/v1/tts/speak:
+    post:
+      tags: [TTS]
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TtsSpeakRequest' }
+      responses:
+        '200':
+          description: Synthesized MP3 audio stream
+          content:
+            audio/mpeg:
+              schema: { type: string, format: binary }

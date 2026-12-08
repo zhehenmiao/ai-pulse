@@ -115,7 +115,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
-                                      'AI Pulse · ${totalQuestions > 0 ? totalQuestions : 105} 题 · ${summary?.totalTermsCount ?? 66} 词条 · ${summary?.user.xp ?? 0} XP',
+                                      '${totalQuestions > 0 ? totalQuestions : 105} 题 · ${summary?.totalTermsCount ?? 66} 词条 · ${summary?.user.xp ?? 0} XP',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w700,

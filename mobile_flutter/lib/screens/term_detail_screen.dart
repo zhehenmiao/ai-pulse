@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/api_models.dart';
 import '../providers/app_provider.dart';
+import '../providers/gacha_provider.dart';
 import '../providers/glossary_guide_provider.dart';
 import '../providers/settings_provider.dart';
 import '../theme/ba_tokens.dart';
 import '../utils/ba_haptics.dart';
 import '../widgets/ba_motion.dart';
+import '../widgets/ba_speak_button.dart';
 import '../widgets/ba_term_demos.dart';
 import '../widgets/momo_tutor_sheet.dart';
 
@@ -26,6 +28,8 @@ class _TermDetailScreenState extends ConsumerState<TermDetailScreen> {
     final glossary = ref.watch(appControllerProvider).glossary;
     final settings = ref.watch(settingsProvider);
     final guidesAsync = ref.watch(glossaryGuidesProvider);
+    final pendingStack =
+        ref.watch(gachaProvider).pendingCounts['term:${widget.termId}'] ?? 0;
 
     final term = glossary.cast<GlossaryTerm?>().firstWhere(
           (t) => t?.id == widget.termId,
@@ -105,6 +109,19 @@ class _TermDetailScreenState extends ConsumerState<TermDetailScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
+                      BaSpeakButton(
+                        id: 'term_${term.id}',
+                        compact: true,
+                        label: '朗读',
+                        text: () {
+                          final g = guidesAsync.valueOrNull?[term.id];
+                          if (g != null) {
+                            return '${term.term}，${term.chineseName}。${g.plainOneLiner} 类比理解：${g.analogy} 面试怎么讲：${term.interviewPitch}';
+                          }
+                          return '${term.term}，${term.chineseName}。${term.oneLiner} 面试怎么讲：${term.interviewPitch}';
+                        }(),
+                      ),
+                      const SizedBox(width: 6),
                       BaSpringTap(
                         haptic: false,
                         scaleTo: 0.92,
@@ -637,36 +654,72 @@ class _TermDetailScreenState extends ConsumerState<TermDetailScreen> {
                     color: BaColors.bgSurface,
                     border: Border(top: BorderSide(color: BaColors.borderSky)),
                   ),
-                  child: Row(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Expanded(
-                        child: BaTactileButton(
-                          label: '让助教用大白话再讲一遍',
-                          variant: BaButtonVariant.momo,
-                          compact: true,
-                          icon: Icons.favorite_rounded,
-                          onPressed: () => showMomoTutorSheet(
-                            context,
-                            termId: term.id,
-                            contextTitle: '词条精讲：${term.term}',
-                            initialPersona: TutorPersona.tutor,
+                      if (pendingStack > 0) ...[
+                        SizedBox(
+                          width: double.infinity,
+                          child: BaTactileButton(
+                            label: pendingStack > 1
+                                ? '✓ 本卡已学完 · 消除待学 (×$pendingStack) +40 青辉石'
+                                : '✓ 本卡已学完 · 消除待学卡片 +40 青辉石',
+                            variant: BaButtonVariant.success,
+                            compact: true,
+                            icon: Icons.check_circle_rounded,
+                            onPressed: () async {
+                              if (!term.mastered) {
+                                ref
+                                    .read(appControllerProvider.notifier)
+                                    .toggleTermMaster(term.id);
+                              }
+                              await ref
+                                  .read(gachaProvider.notifier)
+                                  .completeCard(
+                                    'term:${term.id}',
+                                    bonusPyroxenes: 40,
+                                  );
+                              BaHaptics.celebrate();
+                              if (context.mounted) {
+                                Navigator.of(context).pop();
+                              }
+                            },
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: BaTactileButton(
-                          label: '模拟面试官追问',
-                          variant: BaButtonVariant.primary,
-                          compact: true,
-                          icon: Icons.work_rounded,
-                          onPressed: () => showMomoTutorSheet(
-                            context,
-                            termId: term.id,
-                            contextTitle: '面试追问：${term.term}',
-                            initialPersona: TutorPersona.interviewer,
+                        const SizedBox(height: 8),
+                      ],
+                      Row(
+                        children: [
+                          Expanded(
+                            child: BaTactileButton(
+                              label: '让助教用大白话再讲一遍',
+                              variant: BaButtonVariant.momo,
+                              compact: true,
+                              icon: Icons.favorite_rounded,
+                              onPressed: () => showMomoTutorSheet(
+                                context,
+                                termId: term.id,
+                                contextTitle: '词条精讲：${term.term}',
+                                initialPersona: TutorPersona.tutor,
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: BaTactileButton(
+                              label: '模拟面试官追问',
+                              variant: BaButtonVariant.primary,
+                              compact: true,
+                              icon: Icons.work_rounded,
+                              onPressed: () => showMomoTutorSheet(
+                                context,
+                                termId: term.id,
+                                contextTitle: '面试追问：${term.term}',
+                                initialPersona: TutorPersona.interviewer,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

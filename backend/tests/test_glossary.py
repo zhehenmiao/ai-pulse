@@ -7,7 +7,7 @@ SUMMARY = "/api/v1/me/summary"
 
 def test_glossary_filters_match_seed_and_openapi_enum(client, headers, seed, assert_contract):
     response = assert_contract(client.get(GLOSSARY, headers=headers), GLOSSARY)
-    assert response["total_count"] == len(response["terms"]) == len(seed["glossary"]) == 66
+    assert response["total_count"] == len(response["terms"]) == len(seed["glossary"]) == 100
     assert response["mastered_count"] == 0
     for actual, original in zip(response["terms"], seed["glossary"], strict=True):
         expected = {**original, "mastered": False}
@@ -20,7 +20,7 @@ def test_glossary_filters_match_seed_and_openapi_enum(client, headers, seed, ass
         filtered = assert_contract(client.get(GLOSSARY, headers=headers, params={
             "q": q, "category": term["category"],
         }), GLOSSARY)
-        assert filtered["total_count"] == 66
+        assert filtered["total_count"] == 100
         assert term["id"] in {item["id"] for item in filtered["terms"]}
         assert all(item["category"] == term["category"] for item in filtered["terms"])
     assert client.get(GLOSSARY, headers=headers, params={"category": "原理"}).json()["terms"] == []
@@ -38,7 +38,7 @@ def test_toggle_mastered_is_per_user_and_reflected_in_summary(client, headers, a
     mastered = assert_contract(client.post(path, headers=headers), MASTER, "post")
     assert mastered == {"term_id": term_id, "mastered": True, "mastered_count": 1}
     summary = client.get(SUMMARY, headers=headers).json()
-    assert (summary["mastered_terms_count"], summary["total_terms_count"]) == (1, 66)
+    assert (summary["mastered_terms_count"], summary["total_terms_count"]) == (1, 100)
     filtered = client.get(GLOSSARY, headers=headers, params={"category": "主流技术栈"}).json()
     assert filtered["mastered_count"] == 1
     assert not any(term["mastered"] for term in filtered["terms"])

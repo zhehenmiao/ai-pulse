@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/direct_llm_client.dart';
 import '../models/api_models.dart';
 import '../providers/app_provider.dart';
+import '../providers/tts_provider.dart';
 import '../theme/ba_tokens.dart';
 import '../utils/ba_haptics.dart';
 import '../widgets/ba_motion.dart';
@@ -34,6 +35,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   ({bool ok, String text})? _llmStatus;
   bool _hydratedFromStore = false;
 
+  // TTS 语音合成 API 配置草稿（支持 Breeze Blue / 硅基流动 / OpenAI / 同步云端）
+  late bool _ttsEnabledDraft;
+  late TextEditingController _ttsUrlCtrl;
+  late TextEditingController _ttsKeyCtrl;
+  late TextEditingController _ttsModelCtrl;
+  late TextEditingController _ttsVoiceCtrl;
+  double _ttsSpeedDraft = 1.0;
+  bool _ttsAutoMomoDraft = false;
+  bool _ttsSysFallbackDraft = true;
+  bool _obscureTtsKey = true;
+  bool _testingTts = false;
+  bool _savingTts = false;
+  ({bool ok, String text})? _ttsStatus;
+  bool _ttsHydrated = false;
+
   @override
   void initState() {
     super.initState();
@@ -44,6 +60,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _llmUrlCtrl = TextEditingController(text: app.directLlm.baseUrl);
     _llmKeyCtrl = TextEditingController(text: app.directLlm.apiKey);
     _llmModelCtrl = TextEditingController(text: app.directLlm.model);
+
+    final ttsCfg = ref.read(ttsProvider).config;
+    _ttsEnabledDraft = ttsCfg.enabled;
+    _ttsUrlCtrl = TextEditingController(text: ttsCfg.baseUrl);
+    _ttsKeyCtrl = TextEditingController(text: ttsCfg.apiKey);
+    _ttsModelCtrl = TextEditingController(text: ttsCfg.model);
+    _ttsVoiceCtrl = TextEditingController(text: ttsCfg.voice);
+    _ttsSpeedDraft = ttsCfg.speed;
+    _ttsAutoMomoDraft = ttsCfg.autoPlayMomo;
+    _ttsSysFallbackDraft = ttsCfg.systemFallback;
   }
 
   @override
@@ -52,7 +78,80 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _llmUrlCtrl.dispose();
     _llmKeyCtrl.dispose();
     _llmModelCtrl.dispose();
+    _ttsUrlCtrl.dispose();
+    _ttsKeyCtrl.dispose();
+    _ttsModelCtrl.dispose();
+    _ttsVoiceCtrl.dispose();
     super.dispose();
+  }
+
+  TtsConfig get _ttsDraft => TtsConfig(
+        enabled: _ttsEnabledDraft,
+        baseUrl: _ttsUrlCtrl.text.trim(),
+        apiKey: _ttsKeyCtrl.text.trim(),
+        model: _ttsModelCtrl.text.trim(),
+        voice: _ttsVoiceCtrl.text.trim(),
+        speed: _ttsSpeedDraft,
+        autoPlayMomo: _ttsAutoMomoDraft,
+        systemFallback: _ttsSysFallbackDraft,
+      );
+
+  Future<void> _testTts() async {
+    setState(() {
+      _testingTts = true;
+      _ttsStatus = null;
+    });
+    try {
+      final msg = await ref.read(ttsProvider.notifier).testCurrentConfig(_ttsDraft);
+      if (!mounted) return;
+      BaHaptics.celebrate();
+      setState(() => _ttsStatus = (ok: true, text: msg));
+    } catch (e) {
+      if (!mounted) return;
+      BaHaptics.quizWrong();
+      setState(() {
+        _ttsStatus = (
+          ok: false,
+          text: e.toString().replaceFirst('Exception: ', ''),
+        );
+      });
+    } finally {
+      if (mounted) setState(() => _testingTts = false);
+    }
+  }
+
+  Future<void> _saveTts() async {
+    setState(() => _savingTts = true);
+    try {
+      final next = _ttsDraft;
+      await ref.read(ttsProvider.notifier).saveConfig(next);
+
+      String msg = next.hasApiKey
+          ? '已保存 TTS 语音配置（${next.model} / ${next.voice}）！'
+          : '已保存语音偏好（未填 Key 时将使用手机自带中文系统语音）';
+      bool ok = true;
+      if (ref.read(appControllerProvider).config.mode == ApiMode.live &&
+          next.hasApiKey) {
+        final sync = await ref.read(apiRepositoryProvider).syncTtsConfigToServer(
+              baseUrl: next.baseUrl,
+              apiKey: next.apiKey,
+              model: next.model,
+              voice: next.voice,
+              speed: next.speed,
+            );
+        ok = sync.ok;
+        msg = sync.message;
+      }
+      if (!mounted) return;
+      if (ok) {
+        BaHaptics.celebrate();
+      } else {
+        BaHaptics.selection();
+      }
+      setState(() => _ttsStatus = (ok: ok, text: msg));
+    } finally {
+      if (mounted) setState(() => _savingTts = false);
+    }
   }
 
   DirectLlmConfig get _llmDraft => DirectLlmConfig(
@@ -96,16 +195,34 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         model: _llmModelCtrl.text.trim(),
       );
       await ref.read(appControllerProvider.notifier).saveDirectLlm(next);
+
+      String statusText;
+      bool statusOk = true;
+      final appMode = ref.read(appControllerProvider).config.mode;
+      if (appMode == ApiMode.live && next.apiKey.isNotEmpty) {
+        final sync = await ref
+            .read(apiRepositoryProvider)
+            .syncLlmConfigToServer(next);
+        statusOk = sync.ok;
+        statusText = sync.message;
+        if (sync.ok) {
+          ref.read(appControllerProvider.notifier).refreshAll();
+        }
+      } else {
+        statusText = next.isReady
+            ? '已保存！MomoTalk 助教与模拟面试官现已直连 ${next.model}'
+            : '已保存配置（当前未启用直连，助教将走后端或本地解析）';
+      }
+
       if (!mounted) return;
-      BaHaptics.celebrate();
+      if (statusOk) {
+        BaHaptics.celebrate();
+      } else {
+        BaHaptics.selection();
+      }
       setState(() {
         _llmEnabledDraft = next.enabled;
-        _llmStatus = (
-          ok: true,
-          text: next.isReady
-              ? '已保存！MomoTalk 助教与模拟面试官现已直连 ${next.model}'
-              : '已保存配置（当前未启用直连，助教将走后端或本地解析）',
-        );
+        _llmStatus = (ok: statusOk, text: statusText);
       });
     } finally {
       if (mounted) setState(() => _savingLlm = false);
@@ -178,6 +295,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
     final summary = app.summary;
     final accuracyPct = ((summary?.overallAccuracy ?? 0) * 100).round();
+
+    final ttsState = ref.watch(ttsProvider);
+    if (!_ttsHydrated && ttsState.config.apiKey.isNotEmpty) {
+      _ttsHydrated = true;
+      _ttsEnabledDraft = ttsState.config.enabled;
+      _ttsUrlCtrl.text = ttsState.config.baseUrl;
+      _ttsKeyCtrl.text = ttsState.config.apiKey;
+      _ttsModelCtrl.text = ttsState.config.model;
+      _ttsVoiceCtrl.text = ttsState.config.voice;
+      _ttsSpeedDraft = ttsState.config.speed;
+      _ttsAutoMomoDraft = ttsState.config.autoPlayMomo;
+      _ttsSysFallbackDraft = ttsState.config.systemFallback;
+    }
 
     return SafeArea(
       child: ListView(
@@ -438,7 +568,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                         const SizedBox(height: 6),
                         const Text(
-                          '填入 DeepSeek Key 后，即使在 Mock 离线模式也能直接驱动 MomoTalk 真 AI 对话与模拟面试追问（Key 仅存于本机）。',
+                          '填入 DeepSeek Key 后，Live 模式下点「保存并同步」会自动同步到你的云服务器并持久化（免登录服务器填 .env），离线模式也可本机直连。',
                           style: TextStyle(
                             fontSize: 12.5,
                             height: 1.5,
@@ -451,40 +581,40 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           runSpacing: 7,
                           children: [
                             _PresetChip(
-                              label: 'DeepSeek-V3',
-                              active: _llmModelCtrl.text.trim() == 'deepseek-chat',
+                              label: 'DeepSeek-V4 Flash',
+                              active: _llmModelCtrl.text.trim() == 'deepseek-flash',
                               onTap: () {
                                 BaHaptics.selection();
                                 setState(() {
                                   _llmUrlCtrl.text = 'https://api.deepseek.com/v1';
-                                  _llmModelCtrl.text = 'deepseek-chat';
+                                  _llmModelCtrl.text = 'deepseek-flash';
                                   _llmEnabledDraft = true;
                                 });
                               },
                             ),
                             _PresetChip(
-                              label: 'DeepSeek-R1',
-                              active: _llmModelCtrl.text.trim() == 'deepseek-reasoner',
+                              label: 'DeepSeek-V4 Pro',
+                              active: _llmModelCtrl.text.trim() == 'deepseek-v4-pro',
                               onTap: () {
                                 BaHaptics.selection();
                                 setState(() {
                                   _llmUrlCtrl.text = 'https://api.deepseek.com/v1';
-                                  _llmModelCtrl.text = 'deepseek-reasoner';
+                                  _llmModelCtrl.text = 'deepseek-v4-pro';
                                   _llmEnabledDraft = true;
                                 });
                               },
                             ),
                             _PresetChip(
                               label: 'OpenAI 兼容',
-                              active: _llmModelCtrl.text.trim() != 'deepseek-chat' &&
-                                  _llmModelCtrl.text.trim() != 'deepseek-reasoner',
+                              active: _llmModelCtrl.text.trim() != 'deepseek-flash' &&
+                                  _llmModelCtrl.text.trim() != 'deepseek-v4-pro',
                               onTap: () {
                                 BaHaptics.selection();
                                 setState(() {
                                   if (_llmUrlCtrl.text.trim().isEmpty) {
                                     _llmUrlCtrl.text = 'https://api.openai.com/v1';
                                   }
-                                  _llmModelCtrl.text = 'gpt-4o-mini';
+                                  _llmModelCtrl.text = 'gpt-4.1-mini';
                                   _llmEnabledDraft = true;
                                 });
                               },
@@ -570,7 +700,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                     style: const TextStyle(
                                         fontSize: 12.5, color: BaColors.inkPrimary),
                                     decoration:
-                                        _baInputDeco(hint: 'deepseek-chat'),
+                                        _baInputDeco(hint: 'deepseek-flash'),
                                   ),
                                 ],
                               ),
@@ -593,7 +723,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: BaTactileButton(
-                                label: '保存并生效',
+                                label: app.config.mode == ApiMode.live
+                                    ? '保存并同步到云端'
+                                    : '保存并生效',
                                 variant: BaButtonVariant.momo,
                                 compact: true,
                                 loading: _savingLlm,
@@ -638,6 +770,357 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: BaColors.correct,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  // TTS Voice API Panel (Breeze Blue / CosyVoice2 / OpenAI Compatible + Cloud Sync)
+                  BaCardShell(
+                    radius: 24,
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.record_voice_over_rounded,
+                                size: 19, color: BaColors.brandPrimary),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'TTS 语音朗读 API（Breeze Blue 等）',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w900,
+                                  color: BaColors.inkPrimary,
+                                ),
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () {
+                                BaHaptics.selection();
+                                setState(() =>
+                                    _ttsEnabledDraft = !_ttsEnabledDraft);
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                width: 44,
+                                height: 24,
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(
+                                  color: _ttsEnabledDraft
+                                      ? BaColors.brandPrimary
+                                      : BaColors.borderSubtle,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: AnimatedAlign(
+                                  duration: const Duration(milliseconds: 180),
+                                  curve: Curves.easeOutCubic,
+                                  alignment: _ttsEnabledDraft
+                                      ? Alignment.centerRight
+                                      : Alignment.centerLeft,
+                                  child: Container(
+                                    width: 18,
+                                    height: 18,
+                                    decoration: const BoxDecoration(
+                                      color: Colors.white,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          '标准 OpenAI `/audio/speech` 协议，原生支持 Breeze Blue (breeze-tts-2)、硅基流动 CosyVoice2、OpenAI TTS 与自建语音代理；Live 模式下自动同步到云端，未填 Key 也可免费用手机系统语音朗读。',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.5,
+                            color: BaColors.inkSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 11),
+                        Wrap(
+                          spacing: 7,
+                          runSpacing: 7,
+                          children: [
+                            _PresetChip(
+                              label: 'Breeze Blue',
+                              active: _ttsUrlCtrl.text
+                                  .trim()
+                                  .contains('breeze.blue'),
+                              onTap: () {
+                                BaHaptics.selection();
+                                setState(() {
+                                  _ttsUrlCtrl.text =
+                                      'https://api.breeze.blue/v1';
+                                  _ttsModelCtrl.text = 'breeze-tts-2';
+                                  _ttsVoiceCtrl.text = 'alloy';
+                                  _ttsEnabledDraft = true;
+                                });
+                              },
+                            ),
+                            _PresetChip(
+                              label: '硅基流动 CosyVoice2',
+                              active: _ttsUrlCtrl.text
+                                  .trim()
+                                  .contains('siliconflow'),
+                              onTap: () {
+                                BaHaptics.selection();
+                                setState(() {
+                                  _ttsUrlCtrl.text =
+                                      'https://api.siliconflow.cn/v1';
+                                  _ttsModelCtrl.text =
+                                      'FunAudioLLM/CosyVoice2-0.5B';
+                                  _ttsVoiceCtrl.text =
+                                      'FunAudioLLM/CosyVoice2-0.5B:anna';
+                                  _ttsEnabledDraft = true;
+                                });
+                              },
+                            ),
+                            _PresetChip(
+                              label: 'OpenAI TTS',
+                              active: _ttsUrlCtrl.text
+                                  .trim()
+                                  .contains('api.openai.com'),
+                              onTap: () {
+                                BaHaptics.selection();
+                                setState(() {
+                                  _ttsUrlCtrl.text =
+                                      'https://api.openai.com/v1';
+                                  _ttsModelCtrl.text = 'gpt-4o-mini-tts';
+                                  _ttsVoiceCtrl.text = 'nova';
+                                  _ttsEnabledDraft = true;
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 11),
+                        const Text(
+                          'TTS API Key（Breeze Blue 以 brz_ 开头，可留空走免费系统语音）',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: BaColors.inkSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        TextField(
+                          controller: _ttsKeyCtrl,
+                          obscureText: _obscureTtsKey,
+                          onChanged: (_) => setState(() {}),
+                          style: const TextStyle(
+                              fontSize: 13.5, color: BaColors.inkPrimary),
+                          decoration: _baInputDeco(
+                            hint: 'brz_xxxx 或 sk-xxxx',
+                            suffix: IconButton(
+                              onPressed: () => setState(
+                                  () => _obscureTtsKey = !_obscureTtsKey),
+                              icon: Icon(
+                                _obscureTtsKey
+                                    ? Icons.visibility_off_rounded
+                                    : Icons.visibility_rounded,
+                                size: 18,
+                                color: BaColors.inkTertiary,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 9),
+                        TextField(
+                          controller: _ttsUrlCtrl,
+                          onChanged: (_) => setState(() {}),
+                          style: const TextStyle(
+                              fontSize: 12.5, color: BaColors.inkPrimary),
+                          decoration: _baInputDeco(
+                              hint: 'Base URL：https://api.breeze.blue/v1'),
+                        ),
+                        const SizedBox(height: 9),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _ttsModelCtrl,
+                                onChanged: (_) => setState(() {}),
+                                style: const TextStyle(
+                                    fontSize: 12.5, color: BaColors.inkPrimary),
+                                decoration:
+                                    _baInputDeco(hint: '模型：breeze-tts-2'),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                controller: _ttsVoiceCtrl,
+                                onChanged: (_) => setState(() {}),
+                                style: const TextStyle(
+                                    fontSize: 12.5, color: BaColors.inkPrimary),
+                                decoration:
+                                    _baInputDeco(hint: '音色 ID：alloy'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 11),
+                        Row(
+                          children: [
+                            const Text(
+                              '语速',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: BaColors.inkSecondary,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            for (final spd in const [0.9, 1.0, 1.25, 1.5]) ...[
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: _PresetChip(
+                                  label: '${spd}x',
+                                  active: (_ttsSpeedDraft - spd).abs() < 0.02,
+                                  onTap: () {
+                                    BaHaptics.selection();
+                                    setState(() => _ttsSpeedDraft = spd);
+                                  },
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () {
+                                  BaHaptics.selection();
+                                  setState(() =>
+                                      _ttsAutoMomoDraft = !_ttsAutoMomoDraft);
+                                },
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      _ttsAutoMomoDraft
+                                          ? Icons.check_box_rounded
+                                          : Icons.check_box_outline_blank_rounded,
+                                      size: 19,
+                                      color: _ttsAutoMomoDraft
+                                          ? BaColors.momoPinkDepth
+                                          : BaColors.inkTertiary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Flexible(
+                                      child: Text(
+                                        'MomoTalk 回复自动朗读',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: BaColors.inkPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () {
+                                  BaHaptics.selection();
+                                  setState(() => _ttsSysFallbackDraft =
+                                      !_ttsSysFallbackDraft);
+                                },
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      _ttsSysFallbackDraft
+                                          ? Icons.check_box_rounded
+                                          : Icons.check_box_outline_blank_rounded,
+                                      size: 19,
+                                      color: _ttsSysFallbackDraft
+                                          ? BaColors.brandPrimary
+                                          : BaColors.inkTertiary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Flexible(
+                                      child: Text(
+                                        '免费系统语音兜底',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: BaColors.inkPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: BaTactileButton(
+                                label: '试听语音',
+                                variant: BaButtonVariant.secondary,
+                                compact: true,
+                                loading: _testingTts,
+                                icon: Icons.volume_up_rounded,
+                                onPressed: _testTts,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: BaTactileButton(
+                                label: app.config.mode == ApiMode.live
+                                    ? '保存并同步'
+                                    : '保存语音配置',
+                                variant: BaButtonVariant.primary,
+                                compact: true,
+                                loading: _savingTts,
+                                icon: Icons.check_circle_rounded,
+                                onPressed: _saveTts,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_ttsStatus != null) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(11),
+                            decoration: BoxDecoration(
+                              color: _ttsStatus!.ok
+                                  ? BaColors.correctSoft
+                                  : BaColors.wrongSoft,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: _ttsStatus!.ok
+                                    ? BaColors.correctBorder
+                                    : BaColors.wrongBorder,
+                              ),
+                            ),
+                            child: Text(
+                              _ttsStatus!.text,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: _ttsStatus!.ok
+                                    ? BaColors.correct
+                                    : BaColors.wrong,
+                              ),
                             ),
                           ),
                         ],

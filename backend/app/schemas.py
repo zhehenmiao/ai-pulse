@@ -224,7 +224,7 @@ class GlossaryTerm(APIModel):
     id: str
     term: str
     chinese_name: str
-    category: Literal["大模型原理", "训练与微调", "推理与部署", "RAG 与检索", "Agent 架构", "主流技术栈"]
+    category: Literal["入门基石", "大模型原理", "训练与微调", "推理与部署", "RAG 与检索", "Agent 架构", "主流技术栈"]
     hot_level: Frequency
     one_liner: str
     interview_pitch: str
@@ -285,3 +285,40 @@ class TutorChatResponse(APIModel):
 class TutorSuggestionsResponse(APIModel):
     context_label: str
     suggestions: list[str]
+
+
+class TutorLlmConfigRequest(APIModel):
+    base_url: str = Field(default="https://api.deepseek.com/v1", min_length=1, max_length=300)
+    api_key: str = Field(default="", max_length=300)
+    model: str = Field(default="deepseek-flash", min_length=1, max_length=120)
+
+
+class TutorLlmConfigResponse(APIModel):
+    configured: bool
+    source: Literal["synced", "env", "none"]
+    base_url: str
+    model: str
+    masked_key: str | None = None
+
+
+class TtsConfigRequest(APIModel):
+    base_url: str = Field(default="https://api.breeze.blue/v1", min_length=1, max_length=300)
+    api_key: str = Field(default="", max_length=300)
+    model: str = Field(default="breeze-tts-2", min_length=1, max_length=120)
+    voice: str = Field(default="alloy", min_length=1, max_length=160)
+    speed: float = Field(default=1.0, ge=0.5, le=2.0)
+
+
+class TtsConfigResponse(APIModel):
+    configured: bool
+    base_url: str
+    model: str
+    voice: str
+    speed: float
+    masked_key: str | None = None
+
+
+class TtsSpeakRequest(APIModel):
+    text: str = Field(min_length=1, max_length=2500)
+    voice: str | None = Field(default=None, max_length=160)
+    speed: float | None = Field(default=None, ge=0.5, le=2.0)

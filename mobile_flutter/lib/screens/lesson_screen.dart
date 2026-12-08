@@ -9,6 +9,7 @@ import '../theme/ba_tokens.dart';
 import '../utils/ba_haptics.dart';
 import '../widgets/ba_lesson_card.dart';
 import '../widgets/ba_motion.dart';
+import '../widgets/ba_speak_button.dart';
 import '../widgets/momo_tutor_sheet.dart';
 import 'quiz_screen.dart';
 
@@ -87,6 +88,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
           .catchError((_) {}),
     );
     unawaited(ref.read(gachaProvider.notifier).grantStudyReward(120));
+    unawaited(ref.read(gachaProvider.notifier).completeCard('lesson:${lesson.id}'));
     BaHaptics.celebrate();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
@@ -197,13 +199,28 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                lesson.title,
-                                style: const TextStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: BaColors.inkSecondary,
-                                ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      lesson.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: BaColors.inkSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  BaSpeakButton(
+                                    id: 'lesson_${lesson.id}_$idx',
+                                    compact: true,
+                                    label: '听本页',
+                                    text: '${card.title}。${card.body} ${card.bullets.join("；")}',
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 12),
                               MediaQuery(

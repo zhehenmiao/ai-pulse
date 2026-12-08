@@ -147,3 +147,11 @@ class MasteredTerm(Base):
 
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
     term_id: Mapped[str] = mapped_column(ForeignKey("glossary_terms.id"), primary_key=True)
+
+
+class RuntimeSetting(Base):
+    __tablename__ = "runtime_settings"
+
+    key: Mapped[str] = mapped_column(primary_key=True)
+    value: Mapped[str]
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)

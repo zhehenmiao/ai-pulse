@@ -13,7 +13,7 @@ class DirectLlmConfig {
     this.enabled = false,
     this.baseUrl = 'https://api.deepseek.com/v1',
     this.apiKey = '',
-    this.model = 'deepseek-chat',
+    this.model = 'deepseek-flash',
   });
 
   bool get isReady => enabled && apiKey.trim().isNotEmpty && baseUrl.trim().isNotEmpty;

@@ -13,9 +13,11 @@ from parts.tracks_3_4 import TRACKS_3_4
 from parts.tracks_5_6 import TRACKS_5_6
 from parts.tracks_7_8 import TRACKS_7_8
 from parts.glossary import GLOSSARY_TERMS
+from parts.glossary_basics import GLOSSARY_BASICS
 from parts.glossary_guides_1 import GLOSSARY_GUIDES_1
 from parts.glossary_guides_2 import GLOSSARY_GUIDES_2
 from parts.glossary_guides_3 import GLOSSARY_GUIDES_3
+from parts.glossary_guides_4 import GLOSSARY_GUIDES_4
 
 LETTERS_4 = ["A", "B", "C", "D"]
 
@@ -86,7 +88,7 @@ def balance_question_options(tracks):
 
 def main():
     tracks = copy.deepcopy(TRACKS_1_2 + TRACKS_3_4 + TRACKS_5_6 + TRACKS_7_8)
-    glossary = copy.deepcopy(GLOSSARY_TERMS)
+    glossary = copy.deepcopy(GLOSSARY_TERMS + GLOSSARY_BASICS)
 
     shuffled_count = balance_question_options(tracks)
 
@@ -144,9 +146,9 @@ def main():
     guides_out_path = root / "content" / "glossary_guides.json"
     flutter_guides_path = root / "mobile_flutter" / "assets" / "glossary_guides.json"
 
-    # 严格校验 66/66 词典人话图解全覆盖
+    # 严格校验 100/100 词典人话图解全覆盖
     all_guides = {}
-    for part in (GLOSSARY_GUIDES_1, GLOSSARY_GUIDES_2, GLOSSARY_GUIDES_3):
+    for part in (GLOSSARY_GUIDES_1, GLOSSARY_GUIDES_2, GLOSSARY_GUIDES_3, GLOSSARY_GUIDES_4):
         for gid, gval in part.items():
             assert gid not in all_guides, f"Duplicate glossary guide: {gid}"
             all_guides[gid] = gval

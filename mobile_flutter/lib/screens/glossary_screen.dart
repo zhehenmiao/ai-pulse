@@ -21,6 +21,7 @@ class GlossaryScreen extends ConsumerStatefulWidget {
 class _GlossaryScreenState extends ConsumerState<GlossaryScreen> {
   static const _categories = [
     '全部',
+    '入门基石',
     '大模型原理',
     '训练与微调',
     '推理与部署',

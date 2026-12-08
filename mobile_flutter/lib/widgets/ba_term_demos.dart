@@ -710,6 +710,7 @@ class _FlashAttentionDemoState extends State<_FlashAttentionDemo> {
       children: [
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
             DemoChip(
               label: 'FlashAttention（留 SRAM 算完）',
@@ -1071,6 +1072,7 @@ class _LoraDemoState extends State<_LoraDemo> {
       children: [
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
             DemoChip(
               label: 'LoRA 旁路微调（0.4% 参数）',

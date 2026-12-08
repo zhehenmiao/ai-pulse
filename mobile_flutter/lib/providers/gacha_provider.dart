@@ -46,6 +46,7 @@ class GachaCardItem {
   final String? freq;
   final bool hasDemo;
   final bool isNew;
+  final int stackCount;
 
   const GachaCardItem({
     required this.id,
@@ -61,9 +62,10 @@ class GachaCardItem {
     this.freq,
     this.hasDemo = false,
     this.isNew = false,
+    this.stackCount = 1,
   });
 
-  GachaCardItem copyWith({bool? isNew}) => GachaCardItem(
+  GachaCardItem copyWith({bool? isNew, int? stackCount}) => GachaCardItem(
         id: id,
         kind: kind,
         rarity: rarity,
@@ -77,6 +79,7 @@ class GachaCardItem {
         freq: freq,
         hasDemo: hasDemo,
         isNew: isNew ?? this.isNew,
+        stackCount: stackCount ?? this.stackCount,
       );
 }
 
@@ -102,6 +105,7 @@ class GachaState {
   final String? lastCheckInDate;
   final Set<String> collectedIds;
   final List<String> recentIds;
+  final Map<String, int> pendingCounts; // 待学队列：cardId -> 累计抽到次数（学完即消）
   final GachaPoolType selectedPool;
 
   const GachaState({
@@ -112,6 +116,7 @@ class GachaState {
     this.lastCheckInDate,
     this.collectedIds = const {},
     this.recentIds = const [],
+    this.pendingCounts = const {},
     this.selectedPool = GachaPoolType.mixed,
   });
 
@@ -131,6 +136,7 @@ class GachaState {
     String? lastCheckInDate,
     Set<String>? collectedIds,
     List<String>? recentIds,
+    Map<String, int>? pendingCounts,
     GachaPoolType? selectedPool,
   }) =>
       GachaState(
@@ -141,6 +147,7 @@ class GachaState {
         lastCheckInDate: lastCheckInDate ?? this.lastCheckInDate,
         collectedIds: collectedIds ?? this.collectedIds,
         recentIds: recentIds ?? this.recentIds,
+        pendingCounts: pendingCounts ?? this.pendingCounts,
         selectedPool: selectedPool ?? this.selectedPool,
       );
 
@@ -152,23 +159,41 @@ class GachaState {
         'lastCheckInDate': lastCheckInDate,
         'collectedIds': collectedIds.toList(),
         'recentIds': recentIds,
+        'pendingCounts': pendingCounts,
         'selectedPool': selectedPool.key,
       };
 
-  factory GachaState.fromJson(Map<String, dynamic> json) => GachaState(
-        pyroxenes: (json['pyroxenes'] as num?)?.toInt() ?? 1200,
-        totalPulls: (json['totalPulls'] as num?)?.toInt() ?? 0,
-        pityCount: (json['pityCount'] as num?)?.toInt() ?? 0,
-        lastFreePullDate: json['lastFreePullDate'] as String?,
-        lastCheckInDate: json['lastCheckInDate'] as String?,
-        collectedIds: ((json['collectedIds'] as List?) ?? const [])
-            .map((e) => e.toString())
-            .toSet(),
-        recentIds: ((json['recentIds'] as List?) ?? const [])
-            .map((e) => e.toString())
-            .toList(),
-        selectedPool: GachaPoolType.fromKey(json['selectedPool'] as String?),
-      );
+  factory GachaState.fromJson(Map<String, dynamic> json) {
+    final collected = ((json['collectedIds'] as List?) ?? const [])
+        .map((e) => e.toString())
+        .toSet();
+    final rawPending = json['pendingCounts'];
+    final Map<String, int> pending = {};
+    if (rawPending is Map) {
+      rawPending.forEach((k, v) {
+        final cnt = (v as num?)?.toInt() ?? 0;
+        if (cnt > 0) pending[k.toString()] = cnt;
+      });
+    } else if (collected.isNotEmpty) {
+      // Seamless migration for cards already pulled before pendingCounts existed
+      for (final id in collected) {
+        pending[id] = 1;
+      }
+    }
+    return GachaState(
+      pyroxenes: (json['pyroxenes'] as num?)?.toInt() ?? 1200,
+      totalPulls: (json['totalPulls'] as num?)?.toInt() ?? 0,
+      pityCount: (json['pityCount'] as num?)?.toInt() ?? 0,
+      lastFreePullDate: json['lastFreePullDate'] as String?,
+      lastCheckInDate: json['lastCheckInDate'] as String?,
+      collectedIds: collected,
+      recentIds: ((json['recentIds'] as List?) ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      pendingCounts: pending,
+      selectedPool: GachaPoolType.fromKey(json['selectedPool'] as String?),
+    );
+  }
 }
 
 class GachaController extends StateNotifier<GachaState> {
@@ -223,6 +248,48 @@ class GachaController extends StateNotifier<GachaState> {
   /// 永不卡死学习：青辉石不足时可随时一键领取紧急补给
   Future<void> claimEmergencySupply() async {
     await _save(state.copyWith(pyroxenes: state.pyroxenes + 600));
+  }
+
+  /// 学完对应卡片后从「待学队列」中消除（图鉴收集记录永久保留）
+  Future<bool> completeCard(String cardId, {int bonusPyroxenes = 0}) async {
+    if (!state.pendingCounts.containsKey(cardId)) return false;
+    final nextPending = Map<String, int>.from(state.pendingCounts)
+      ..remove(cardId);
+    await _save(state.copyWith(
+      pendingCounts: nextPending,
+      pyroxenes: state.pyroxenes + bonusPyroxenes,
+    ));
+    return true;
+  }
+
+  /// 匹配测验结束条件自动消卡
+  Future<void> completeQuizByContext({
+    String? gachaCardId,
+    String? lessonId,
+    String? trackId,
+    String? roleTag,
+    String? freq,
+  }) async {
+    final idsToClear = <String>{};
+    if (gachaCardId != null) idsToClear.add(gachaCardId);
+    if (lessonId != null) idsToClear.add('lesson:$lessonId');
+    if (trackId != null) idsToClear.add('quiz:track:$trackId');
+    if (freq == '必考') idsToClear.add('quiz:must');
+    if (roleTag == 'Agent工程') idsToClear.add('quiz:role_agent');
+    if (roleTag == '算法岗') idsToClear.add('quiz:role_algo');
+    if (roleTag == 'Infra岗') idsToClear.add('quiz:role_infra');
+    if (lessonId == null && trackId == null && roleTag == null && freq == null) {
+      idsToClear.add('quiz:daily');
+    }
+
+    final nextPending = Map<String, int>.from(state.pendingCounts);
+    bool changed = false;
+    for (final id in idsToClear) {
+      if (nextPending.remove(id) != null) changed = true;
+    }
+    if (changed) {
+      await _save(state.copyWith(pendingCounts: nextPending));
+    }
   }
 
   /// 动态从最新课程/词典/图解构建全量档案卡池（云端加课加词条自动入池）
@@ -363,25 +430,15 @@ class GachaController extends StateNotifier<GachaState> {
     final rPool = catalog.where((c) => c.rarity == GachaRarity.r).toList();
 
     final picked = <GachaCardItem>[];
-    final pickedIdsThisRound = <String>{};
     var pity = state.pityCount;
     final newCollected = Set<String>.from(state.collectedIds);
     final newRecent = List<String>.from(state.recentIds);
+    final newPending = Map<String, int>.from(state.pendingCounts);
 
+    // Allow duplicates naturally! Repeated pulls stack count & float higher in study queue.
     GachaCardItem drawFrom(List<GachaCardItem> bucket) {
       final effective = bucket.isNotEmpty ? bucket : catalog;
-      // Avoid duplicates within the same 5-pull and gently favor uncollected cards
-      final fresh = effective
-          .where((c) => !pickedIdsThisRound.contains(c.id))
-          .toList();
-      final source = fresh.isNotEmpty ? fresh : effective;
-      final uncollected =
-          source.where((c) => !newCollected.contains(c.id)).toList();
-      final finalPool =
-          (uncollected.isNotEmpty && _rng.nextDouble() < 0.72) ? uncollected : source;
-      final chosen = finalPool[_rng.nextInt(finalPool.length)];
-      pickedIdsThisRound.add(chosen.id);
-      return chosen;
+      return effective[_rng.nextInt(effective.length)];
     }
 
     for (int i = 0; i < count; i++) {
@@ -412,14 +469,12 @@ class GachaController extends StateNotifier<GachaState> {
       };
       final rawCard = drawFrom(bucket);
       final isNew = !newCollected.contains(rawCard.id);
+      final nextStack = (newPending[rawCard.id] ?? 0) + 1;
+      newPending[rawCard.id] = nextStack;
       newCollected.add(rawCard.id);
       newRecent.remove(rawCard.id);
       newRecent.insert(0, rawCard.id);
-      picked.add(rawCard.copyWith(isNew: isNew));
-    }
-
-    if (newRecent.length > 24) {
-      newRecent.removeRange(24, newRecent.length);
+      picked.add(rawCard.copyWith(isNew: isNew, stackCount: nextStack));
     }
 
     final hasSsr = picked.any((c) => c.rarity == GachaRarity.ssr);
@@ -433,6 +488,7 @@ class GachaController extends StateNotifier<GachaState> {
       lastFreePullDate: isFree ? GachaState.todayKey() : state.lastFreePullDate,
       collectedIds: newCollected,
       recentIds: newRecent,
+      pendingCounts: newPending,
     ));
 
     return GachaPullResult(

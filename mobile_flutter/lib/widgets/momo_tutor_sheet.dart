@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/api_models.dart';
 import '../providers/app_provider.dart';
 import '../providers/settings_provider.dart';
+import '../providers/tts_provider.dart';
 import '../theme/ba_tokens.dart';
 import '../utils/ba_haptics.dart';
 import 'ba_motion.dart';
 import 'ba_schale_ui.dart';
+import 'ba_speak_button.dart';
 
 Future<void> showMomoTutorSheet(
   BuildContext context, {
@@ -150,6 +152,12 @@ class _MomoTutorSheetBodyState extends ConsumerState<_MomoTutorSheetBody> {
           _suggestions = res.followUpSuggestions;
         }
       });
+      if (ref.read(ttsProvider).config.autoPlayMomo) {
+        ref.read(ttsProvider.notifier).speak(
+              id: 'momo_msg_${_messages.length - 1}',
+              text: res.reply,
+            );
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -522,7 +530,24 @@ class _MomoTutorSheetBodyState extends ConsumerState<_MomoTutorSheetBody> {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: _parseLines(m.content, isUser),
+          children: [
+            ..._parseLines(m.content, isUser),
+            if (!isUser) ...[
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: BaSpeakButton(
+                  id: 'momo_msg_${_messages.indexOf(m)}',
+                  compact: true,
+                  label: '语音播报',
+                  accentColor: m.persona == TutorPersona.interviewer
+                      ? BaColors.brandPrimary
+                      : BaColors.momoPinkDepth,
+                  text: m.content,
+                ),
+              ),
+            ],
+          ],
         ),
       ).animate().fadeIn(duration: 220.ms).slideY(begin: 0.12, end: 0, curve: Curves.easeOutCubic),
     );

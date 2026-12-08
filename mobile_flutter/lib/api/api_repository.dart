@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/api_models.dart';
@@ -113,11 +114,22 @@ class ApiRepository {
       await p.setString(_tokenKey, auth.accessToken);
       return auth.accessToken;
     };
+    final savedLlmUrl =
+        prefs.getString(_llmUrlKey) ?? 'https://api.deepseek.com/v1';
+    var savedLlmModel = prefs.getString(_llmModelKey) ?? 'deepseek-flash';
+    // Auto-migrate retired 2025 DeepSeek model aliases to current V4 lineup on official endpoint
+    if (savedLlmUrl.contains('api.deepseek.com')) {
+      if (savedLlmModel == 'deepseek-chat') {
+        savedLlmModel = 'deepseek-flash';
+      } else if (savedLlmModel == 'deepseek-reasoner') {
+        savedLlmModel = 'deepseek-v4-pro';
+      }
+    }
     _directLlmConfig = DirectLlmConfig(
       enabled: prefs.getBool(_llmEnabledKey) ?? false,
-      baseUrl: prefs.getString(_llmUrlKey) ?? 'https://api.deepseek.com/v1',
+      baseUrl: savedLlmUrl,
       apiKey: prefs.getString(_llmKeyKey) ?? '',
-      model: prefs.getString(_llmModelKey) ?? 'deepseek-chat',
+      model: savedLlmModel,
     );
     _initialized = true;
     // Pre-warm bundled seed index in background for 0ms local answer grading & instant lesson cards
@@ -134,7 +146,7 @@ class ApiRepository {
           ? 'https://api.deepseek.com/v1'
           : next.baseUrl.trim(),
       apiKey: next.apiKey.trim(),
-      model: next.model.trim().isEmpty ? 'deepseek-chat' : next.model.trim(),
+      model: next.model.trim().isEmpty ? 'deepseek-flash' : next.model.trim(),
     );
     _directLlmConfig = cleaned;
     await prefs.setBool(_llmEnabledKey, cleaned.enabled);
@@ -146,6 +158,73 @@ class ApiRepository {
 
   Future<String> testDirectLlmConnection(DirectLlmConfig cfg) {
     return _directLlm.testConnection(cfg);
+  }
+
+  /// 将手机端填写的 DeepSeek API Key / Base URL / 模型名同步到云服务器 SQLite（重启持久保留）
+  Future<({bool ok, String message})> syncLlmConfigToServer(
+      DirectLlmConfig cfg) async {
+    await init();
+    if (_mode != ApiMode.live) {
+      return (ok: false, message: '当前为离线 Mock 模式，仅保存在本机');
+    }
+    try {
+      await ensureSession();
+      final res = await _live.syncLlmConfig(
+        baseUrl: cfg.baseUrl,
+        apiKey: cfg.apiKey,
+        model: cfg.model,
+      );
+      final masked = res['masked_key']?.toString() ?? '';
+      final model = res['model']?.toString() ?? cfg.model;
+      return (
+        ok: true,
+        message: '已同步到云服务器（$model${masked.isNotEmpty ? ' · $masked' : ''}），服务端重启也自动保留！',
+      );
+    } catch (e) {
+      final err = e.toString().replaceFirst('Exception: ', '');
+      return (ok: false, message: '本机已生效；云端同步未成功（$err），如服务器刚部署请先 git pull 更新后端');
+    }
+  }
+
+  Future<({bool ok, String message})> syncTtsConfigToServer({
+    required String baseUrl,
+    required String apiKey,
+    required String model,
+    required String voice,
+    required double speed,
+  }) async {
+    await init();
+    if (_mode != ApiMode.live) {
+      return (ok: false, message: '当前为离线 Mock 模式，TTS 配置仅保存在本机');
+    }
+    try {
+      await ensureSession();
+      final res = await _live.syncTtsConfig(
+        baseUrl: baseUrl,
+        apiKey: apiKey,
+        model: model,
+        voice: voice,
+        speed: speed,
+      );
+      final masked = res['masked_key']?.toString() ?? '';
+      return (
+        ok: true,
+        message: '已同步 TTS 语音配置到云服务器（$model / $voice${masked.isNotEmpty ? ' · $masked' : ''}）！',
+      );
+    } catch (e) {
+      final err = e.toString().replaceFirst('Exception: ', '');
+      return (ok: false, message: '本机 TTS 已生效；云端同步待服务器 git pull 更新（$err）');
+    }
+  }
+
+  Future<Uint8List> speakTtsViaServer({
+    required String text,
+    String? voice,
+    double? speed,
+  }) async {
+    await init();
+    await ensureSession();
+    return _live.speakTts(text: text, voice: voice, speed: speed);
   }
 
   Future<ApiRuntimeConfig> updateConfig({ApiMode? mode, String? baseUrl}) async {

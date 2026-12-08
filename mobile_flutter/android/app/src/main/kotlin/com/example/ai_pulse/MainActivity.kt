@@ -3,15 +3,24 @@ package com.example.ai_pulse
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.media.PlaybackParams
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.util.Base64
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.Locale
 
 class MainActivity : FlutterActivity() {
     companion object {
@@ -22,11 +31,17 @@ class MainActivity : FlutterActivity() {
     private var lockHighRefreshRate = true
     private var pendingImageResult: MethodChannel.Result? = null
     private var pendingImageSlot: String = "lobby"
+    private var deviceChannel: MethodChannel? = null
+    private var mediaPlayer: MediaPlayer? = null
+    private var systemTts: TextToSpeech? = null
+    private var systemTtsReady = false
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DEVICE_CHANNEL)
-            .setMethodCallHandler { call, result ->
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DEVICE_CHANNEL)
+        deviceChannel = channel
+        channel.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "setHighRefreshRate" -> {
                         val enabled = call.argument<Boolean>("enabled") ?: true
@@ -58,6 +73,20 @@ class MainActivity : FlutterActivity() {
                             pendingImageResult = null
                             result.error("PICK_FAILED", e.message, null)
                         }
+                    }
+                    "playAudioBase64" -> {
+                        val b64 = call.argument<String>("base64") ?: ""
+                        val speed = (call.argument<Double>("speed") ?: 1.0).toFloat().coerceIn(0.5f, 2.0f)
+                        playAudioBase64(b64, speed, result)
+                    }
+                    "speakSystemTts" -> {
+                        val text = call.argument<String>("text") ?: ""
+                        val speed = (call.argument<Double>("speed") ?: 1.0).toFloat().coerceIn(0.5f, 2.0f)
+                        speakWithSystemTts(text, speed, result)
+                    }
+                    "stopAudio" -> {
+                        stopAllAudio()
+                        result.success(true)
                     }
                     else -> result.notImplemented()
                 }
@@ -105,6 +134,117 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
         applyRefreshRate()
+    }
+
+    override fun onDestroy() {
+        stopAllAudio()
+        try {
+            systemTts?.shutdown()
+        } catch (_: Throwable) {}
+        systemTts = null
+        super.onDestroy()
+    }
+
+    private fun notifyTtsDone() {
+        mainHandler.post {
+            try {
+                deviceChannel?.invokeMethod("onTtsDone", null)
+            } catch (_: Throwable) {}
+        }
+    }
+
+    private fun stopAllAudio() {
+        try {
+            mediaPlayer?.let { mp ->
+                if (mp.isPlaying) mp.stop()
+                mp.release()
+            }
+        } catch (_: Throwable) {}
+        mediaPlayer = null
+        try {
+            systemTts?.stop()
+        } catch (_: Throwable) {}
+    }
+
+    private fun playAudioBase64(b64: String, speed: Float, result: MethodChannel.Result) {
+        stopAllAudio()
+        if (b64.isEmpty()) {
+            result.error("EMPTY_AUDIO", "Audio payload is empty", null)
+            return
+        }
+        try {
+            val bytes = Base64.decode(b64, Base64.DEFAULT)
+            val file = File(cacheDir, "tts_current.mp3")
+            file.writeBytes(bytes)
+            val mp = MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                setDataSource(file.absolutePath)
+                prepare()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && speed != 1.0f) {
+                    try {
+                        playbackParams = PlaybackParams().setSpeed(speed)
+                    } catch (_: Throwable) {}
+                }
+                setOnCompletionListener {
+                    try { it.release() } catch (_: Throwable) {}
+                    if (mediaPlayer === it) mediaPlayer = null
+                    notifyTtsDone()
+                }
+                setOnErrorListener { player, _, _ ->
+                    try { player.release() } catch (_: Throwable) {}
+                    if (mediaPlayer === player) mediaPlayer = null
+                    notifyTtsDone()
+                    true
+                }
+                start()
+            }
+            mediaPlayer = mp
+            result.success(true)
+        } catch (e: Throwable) {
+            stopAllAudio()
+            result.error("PLAY_FAILED", e.message, null)
+        }
+    }
+
+    private fun speakWithSystemTts(text: String, speed: Float, result: MethodChannel.Result) {
+        stopAllAudio()
+        if (text.isBlank()) {
+            result.success(false)
+            return
+        }
+        val runSpeak = {
+            try {
+                systemTts?.setLanguage(Locale.SIMPLIFIED_CHINESE)
+                systemTts?.setSpeechRate(speed)
+                systemTts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ai_pulse_utt")
+                result.success(true)
+            } catch (e: Throwable) {
+                result.error("SYS_TTS_FAIL", e.message, null)
+            }
+        }
+        if (systemTts != null && systemTtsReady) {
+            runSpeak()
+            return
+        }
+        systemTts = TextToSpeech(this) { status ->
+            systemTtsReady = (status == TextToSpeech.SUCCESS)
+            if (systemTtsReady) {
+                systemTts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {}
+                    override fun onDone(utteranceId: String?) = notifyTtsDone()
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) = notifyTtsDone()
+                })
+                runSpeak()
+            } else {
+                result.error("SYS_TTS_INIT", "System TTS init failed", null)
+            }
+        }
     }
 
     private fun applyRefreshRate() {

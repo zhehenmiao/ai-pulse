@@ -11,7 +11,7 @@ from .config import API_CONTRACT, Settings
 from .database import build_engine
 from .errors import register_error_handlers
 from .models import Base
-from .routers import auth, curriculum, glossary, health, mistakes, profile, quizzes, tutor
+from .routers import auth, curriculum, glossary, health, mistakes, profile, quizzes, tts, tutor
 from .security import load_signing_key
 from .seed import import_seed
 
@@ -46,7 +46,7 @@ def create_app(settings: Settings | None = None, *, llm_transport: httpx.AsyncBa
         CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
     )
     register_error_handlers(app)
-    for router in (health, auth, profile, curriculum, quizzes, glossary, mistakes, tutor):
+    for router in (health, auth, profile, curriculum, quizzes, glossary, mistakes, tutor, tts):
         app.include_router(router.router, prefix="/api/v1")
     return app
 

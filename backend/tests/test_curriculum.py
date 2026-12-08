@@ -104,4 +104,4 @@ def test_restart_upserts_seed_without_erasing_user_state(settings, seed):
         assert term["mastered"]
         with client.app.state.sessions() as db:
             counts = [db.scalar(select(func.count()).select_from(model)) for model in (Track, Lesson, Question, GlossaryTerm)]
-        assert counts == [8, 16, 105, 66]
+        assert counts == [8, 16, 105, 100]

@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../models/api_models.dart';
 
@@ -303,6 +304,71 @@ class LiveApiClient {
         queryParameters: params,
       );
       return TutorSuggestionsResponse.fromJson(r.data!);
+    } on DioException catch (e) {
+      throw _wrapError(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> syncLlmConfig({
+    required String baseUrl,
+    required String apiKey,
+    required String model,
+  }) async {
+    try {
+      final r = await _dio.put<Map<String, dynamic>>(
+        '/api/v1/tutor/llm-config',
+        data: {
+          'base_url': baseUrl.trim(),
+          'api_key': apiKey.trim(),
+          'model': model.trim(),
+        },
+      );
+      return r.data ?? const {};
+    } on DioException catch (e) {
+      throw _wrapError(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> syncTtsConfig({
+    required String baseUrl,
+    required String apiKey,
+    required String model,
+    required String voice,
+    required double speed,
+  }) async {
+    try {
+      final r = await _dio.put<Map<String, dynamic>>(
+        '/api/v1/tts/config',
+        data: {
+          'base_url': baseUrl.trim(),
+          'api_key': apiKey.trim(),
+          'model': model.trim(),
+          'voice': voice.trim(),
+          'speed': speed,
+        },
+      );
+      return r.data ?? const {};
+    } on DioException catch (e) {
+      throw _wrapError(e);
+    }
+  }
+
+  Future<Uint8List> speakTts({
+    required String text,
+    String? voice,
+    double? speed,
+  }) async {
+    try {
+      final r = await _dio.post<List<int>>(
+        '/api/v1/tts/speak',
+        data: {
+          'text': text,
+          if (voice != null && voice.isNotEmpty) 'voice': voice,
+          if (speed != null) 'speed': speed,
+        },
+        options: Options(responseType: ResponseType.bytes),
+      );
+      return Uint8List.fromList(r.data ?? const []);
     } on DioException catch (e) {
       throw _wrapError(e);
     }

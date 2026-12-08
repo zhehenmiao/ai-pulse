@@ -10,6 +10,7 @@ import '../theme/ba_tokens.dart';
 import '../utils/ba_haptics.dart';
 import '../widgets/ba_motion.dart';
 import '../widgets/ba_quiz_option.dart';
+import '../widgets/ba_speak_button.dart';
 import '../widgets/momo_tutor_sheet.dart';
 
 class QuizScreen extends ConsumerStatefulWidget {
@@ -18,6 +19,7 @@ class QuizScreen extends ConsumerStatefulWidget {
   final String? trackId;
   final String? roleTag;
   final String? freq;
+  final String? gachaCardId;
 
   const QuizScreen({
     super.key,
@@ -26,6 +28,7 @@ class QuizScreen extends ConsumerStatefulWidget {
     this.trackId,
     this.roleTag,
     this.freq,
+    this.gachaCardId,
   });
 
   @override
@@ -325,6 +328,15 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
       BaHaptics.celebrate();
       unawaited(
         ref.read(gachaProvider.notifier).grantStudyReward(60 + correctCount * 15),
+      );
+      unawaited(
+        ref.read(gachaProvider.notifier).completeQuizByContext(
+              gachaCardId: widget.gachaCardId,
+              lessonId: widget.lessonId,
+              trackId: widget.trackId,
+              roleTag: widget.roleTag,
+              freq: widget.freq,
+            ),
       );
       setState(() {
         _autoAdvancing = false;
@@ -809,13 +821,25 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    '30 秒大厂面试标准答法',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: BaColors.brandPrimary,
-                    ),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          '30 秒大厂面试标准答法',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: BaColors.brandPrimary,
+                          ),
+                        ),
+                      ),
+                      BaSpeakButton(
+                        id: 'quiz_ans_${q.id}',
+                        compact: true,
+                        label: '听答法',
+                        text: check.interviewAnswer!,
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 4),
                   BaRichText(

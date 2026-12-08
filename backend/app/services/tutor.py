@@ -9,9 +9,112 @@ from sqlalchemy.orm import Session
 
 from ..config import Settings
 from ..errors import get_or_404
-from ..models import GlossaryTerm, Lesson, Question
-from ..schemas import Persona, QuizQuestion, TutorChatRequest, TutorChatResponse, TutorSuggestionsResponse
+from ..models import GlossaryTerm, Lesson, Question, RuntimeSetting, utc_now
+from ..schemas import (
+    Persona,
+    QuizQuestion,
+    TutorChatRequest,
+    TutorChatResponse,
+    TutorLlmConfigRequest,
+    TutorLlmConfigResponse,
+    TutorSuggestionsResponse,
+)
 from .quizzes import selected_option
+
+
+@dataclass
+class EffectiveLlmConfig:
+    base_url: str
+    api_key: str
+    model: str
+    source: str  # "synced" | "env" | "none"
+
+    @property
+    def live(self) -> bool:
+        return bool(self.api_key.strip() and self.base_url.strip())
+
+
+def mask_api_key(key: str) -> str | None:
+    cleaned = key.strip()
+    if not cleaned:
+        return None
+    if len(cleaned) <= 8:
+        return "****"
+    return f"{cleaned[:4]}****{cleaned[-4:]}"
+
+
+def resolve_llm_config(db: Session, settings: Settings) -> EffectiveLlmConfig:
+    rows = {
+        row.key: row.value
+        for row in db.query(RuntimeSetting)
+        .filter(RuntimeSetting.key.in_(["llm_base_url", "llm_api_key", "llm_model"]))
+        .all()
+    }
+    synced_key = (rows.get("llm_api_key") or "").strip()
+    if synced_key:
+        return EffectiveLlmConfig(
+            base_url=(rows.get("llm_base_url") or "https://api.deepseek.com/v1").strip(),
+            api_key=synced_key,
+            model=(rows.get("llm_model") or "deepseek-flash").strip(),
+            source="synced",
+        )
+    env_key = settings.llm_api_key.get_secret_value().strip()
+    if env_key:
+        return EffectiveLlmConfig(
+            base_url=settings.llm_base_url.strip(),
+            api_key=env_key,
+            model=settings.llm_model.strip(),
+            source="env",
+        )
+    return EffectiveLlmConfig(
+        base_url=(rows.get("llm_base_url") or settings.llm_base_url).strip(),
+        api_key="",
+        model=(rows.get("llm_model") or settings.llm_model).strip(),
+        source="none",
+    )
+
+
+def save_runtime_llm_config(
+    db: Session, payload: TutorLlmConfigRequest, settings: Settings
+) -> TutorLlmConfigResponse:
+    now = utc_now()
+    existing = resolve_llm_config(db, settings)
+    next_key = payload.api_key.strip()
+    if not next_key and existing.source == "synced":
+        next_key = existing.api_key
+
+    updates = {
+        "llm_base_url": payload.base_url.strip().rstrip("/"),
+        "llm_model": payload.model.strip(),
+        "llm_api_key": next_key,
+    }
+    for k, v in updates.items():
+        row = db.get(RuntimeSetting, k)
+        if row is None:
+            db.add(RuntimeSetting(key=k, value=v, updated_at=now))
+        else:
+            row.value = v
+            row.updated_at = now
+    db.flush()
+    eff = resolve_llm_config(db, settings)
+    return TutorLlmConfigResponse(
+        configured=eff.live,
+        source=eff.source,
+        base_url=eff.base_url,
+        model=eff.model,
+        masked_key=mask_api_key(eff.api_key),
+    )
+
+
+def get_runtime_llm_config(db: Session, settings: Settings) -> TutorLlmConfigResponse:
+    eff = resolve_llm_config(db, settings)
+    return TutorLlmConfigResponse(
+        configured=eff.live,
+        source=eff.source,
+        base_url=eff.base_url,
+        model=eff.model,
+        masked_key=mask_api_key(eff.api_key),
+    )
 
 
 @dataclass
@@ -196,10 +299,20 @@ def live_context(context: TutorContext) -> dict:
 
 
 async def chat(
-    request: TutorChatRequest, context: TutorContext, settings: Settings, client: httpx.AsyncClient
+    request: TutorChatRequest,
+    context: TutorContext,
+    settings: Settings,
+    client: httpx.AsyncClient,
+    llm_config: EffectiveLlmConfig | None = None,
 ) -> TutorChatResponse:
     suggestions = get_suggestions(context, request.persona)
-    if settings.tutor_live:
+    eff = llm_config or EffectiveLlmConfig(
+        base_url=settings.llm_base_url.strip(),
+        api_key=settings.llm_api_key.get_secret_value().strip(),
+        model=settings.llm_model.strip(),
+        source="env" if settings.tutor_live else "none",
+    )
+    if eff.live:
         style = (
             "你是大厂 AI Agent 技术面试官。先点评亮点与漏洞，给出参考分（满分 10 分），"
             "根据资料中的 follow_up 或 interview_trap 发起一轮具体的工程追问。用户还没有作答时先出题。"
@@ -219,9 +332,9 @@ async def chat(
         try:
             async with asyncio.timeout(settings.llm_timeout_seconds + 2.0):
                 response = await client.post(
-                    f"{settings.llm_base_url.rstrip('/')}/chat/completions",
-                    json={"model": settings.llm_model, "messages": messages},
-                    headers={"Authorization": f"Bearer {settings.llm_api_key.get_secret_value().strip()}"},
+                    f"{eff.base_url.rstrip('/')}/chat/completions",
+                    json={"model": eff.model, "messages": messages},
+                    headers={"Authorization": f"Bearer {eff.api_key}"},
                 )
                 response.raise_for_status()
                 content = response.json()["choices"][0]["message"]["content"]

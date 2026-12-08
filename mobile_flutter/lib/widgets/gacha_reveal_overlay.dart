@@ -1117,7 +1117,13 @@ class _ArchiveRevealCard extends StatelessWidget {
                       border: main.withValues(alpha: 0.4),
                     ),
                     const Spacer(),
-                    if (card.isNew)
+                    if (card.stackCount > 1)
+                      SchaleSkewBadge(
+                        text: '重复 ×${card.stackCount} · 置顶必学',
+                        bg: BaColors.sparkYellow,
+                        fg: BaColors.sparkYellowInk,
+                      )
+                    else if (card.isNew)
                       const SchaleSkewBadge(
                         text: 'NEW!',
                         bg: BaColors.sparkYellow,
@@ -1194,7 +1200,27 @@ class _ArchiveRevealCard extends StatelessWidget {
                               color: depth,
                             ),
                           ),
-                          if (card.isNew)
+                          if (card.stackCount > 1)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 1.5),
+                              decoration: BoxDecoration(
+                                color: BaColors.sparkYellowSoft,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                    color: BaColors.sparkYellowBorder),
+                              ),
+                              child: Text(
+                                '×${card.stackCount}',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                  fontFeatures: BaColors.tabular,
+                                  color: BaColors.sparkYellowInk,
+                                ),
+                              ),
+                            )
+                          else if (card.isNew)
                             const Text(
                               'NEW',
                               style: TextStyle(

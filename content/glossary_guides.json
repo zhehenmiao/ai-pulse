@@ -2716,5 +2716,1295 @@
       "takeaway": "面试答向量库选型千万别只背名字——按**数据规模（pgvector → Qdrant → Milvus）+ 多租户权限过滤（Pre-filtering）+ 混合检索能力**展开，立刻显出架构师水准！"
     },
     "formula_decode": "「标量过滤（Scalar / Metadata Filtering）」就是把传统条件（如 `部门 == '研发' AND 年份 >= 2025`）和语义向量相似度搜索合在一次查询里联合完成。"
+  },
+  "term-token": {
+    "plain_one_liner": "大模型眼里的“汉字/词块单位”——它看不懂一整段文章，必须先剁成一个个小词元（Token）再计数和收费。",
+    "analogy_title": "像拼乐高积木一样切分文字",
+    "analogy": "人类看「人工智能很厉害」是 7 个汉字；大模型手里有一本固定词典（乐高积木盒），会把常用词「人工智能」拼成 1~2 块积木，生僻字拆成好几块碎片。每一块积木就是一个 **Token**。",
+    "example_title": "看一句话是怎么被切分并算钱的",
+    "example_steps": [
+      "你输入「ChatGPT 真好用」给 API。",
+      "分词器查词典把它切成 `['Chat', 'GPT', ' 真', '好用']` 约 4~6 个 Token，转成数字编号 `[12801, 38192, ...]`。",
+      "模型在脑子里算完后再吐出 200 个回复 Token，账单按「输入 Token + 输出 Token」分别计价（通常输出更贵）。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "原始文本",
+        "detail": "人类读写的中英文句子",
+        "tag": "Input"
+      },
+      {
+        "label": "Tokenizer 切块",
+        "detail": "按词表切成一个个 Token",
+        "tag": "切分"
+      },
+      {
+        "label": "映射整数 ID",
+        "detail": "每个 Token 对应唯一编号",
+        "tag": "ID"
+      },
+      {
+        "label": "计费与窗口统计",
+        "detail": "按 Token 数算费用与上限",
+        "tag": "计量"
+      }
+    ],
+    "compare": {
+      "other_term": "字符（Character）/ 单词（Word）",
+      "this_point": "Token 是模型真实处理的子词粒度，常见词 1 个顶好几个字，生僻字则会被拆开。",
+      "other_point": "字符/单词只是人类的计数习惯，不同语种与符号的压缩效率差异极大。",
+      "takeaway": "估算中文费用时，粗略按 **1 个汉字 ≈ 1.3~1.8 个 Token**，1000 字约 1500 Token。"
+    },
+    "formula_decode": "记住实用换算：`总上下文占用 = System Prompt + 历史对话 + 本轮输入 + 本轮输出`（单位全是 Token），超过 Context Window 就会被截断或报错。"
+  },
+  "term-prompt": {
+    "plain_one_liner": "给大模型派活时的“需求说明书”——写得越像资深经理交办任务，模型干得越稳。",
+    "analogy_title": "System Prompt 是岗位说明书，User Prompt 是当天的工单",
+    "analogy": "招一个实习生进公司：入职第一天发给他的《员工手册+岗位职责》（你是谁、绝对不能干什么、汇报用什么表格）就是 **System Prompt**；每天发给他的具体任务邮件就是 **User Prompt**。",
+    "example_title": "好 Prompt 和差 Prompt 的直观差距",
+    "example_steps": [
+      "差 Prompt：「帮我看看这段简历」→ 模型泛泛夸两句，完全没重点。",
+      "好 System Prompt：「你是字节 AI Agent 面试官，严格按‘亮点/漏洞/改写建议’三段输出，不超过 200 字。」",
+      "配上 User Prompt 粘贴简历内容 → 立刻输出结构清晰、可直接修改的专业点评。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "System Prompt",
+        "detail": "设定角色、规则、禁区与格式",
+        "tag": "最高优先级"
+      },
+      {
+        "label": "User Prompt",
+        "detail": "传入本轮具体问题与上下文",
+        "tag": "任务输入"
+      },
+      {
+        "label": "模型遵循指令",
+        "detail": "按角色约束生成结构化回复",
+        "tag": "执行"
+      }
+    ],
+    "compare": {
+      "other_term": "代码硬编码规则",
+      "this_point": "用自然语言写逻辑，改一句话就能秒级切换行为，擅长处理模糊语义。",
+      "other_point": "用 if/else 写死，100% 确定但无法理解自然语言意图。",
+      "takeaway": "工程最佳实践是 **System 管规则模板 + User 放动态数据**，并把不可信用户输入用标签隔离。"
+    },
+    "formula_decode": "万能 Prompt 黄金四件套：`Role（角色）+ Context（背景）+ Task & Constraints（任务与禁区）+ Output Format（输出模板）`。"
+  },
+  "term-few-shot": {
+    "plain_one_liner": "不给示范直接考叫 Zero-shot，先给 2~3 道带标准答案的例题抄着做叫 Few-shot。",
+    "analogy_title": "直接考试 vs 先看两道例题再做卷子",
+    "analogy": "你让新同事把客户吐槽分类成 A/B/C 三类：光口头讲规则他容易理解偏（Zero-shot）；但如果你顺手甩给他 3 条标好答案的历史例子（Few-shot），他看一眼就秒懂尺度。",
+    "example_title": "用 Few-shot 一秒驯服情感分类格式",
+    "example_steps": [
+      "在提问前先放示例 1：「输入：配送超快 → 输出：正面」。",
+      "再放示例 2：「输入：包装破了 → 输出：负面」。",
+      "最后给真题：「输入：东西还行但客服态度差 → 输出：」模型会顺着格式直接吐出「负面」，绝不多写废话。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "挑选代表样本",
+        "detail": "覆盖常见类与易错边界案例",
+        "tag": "2~5 条"
+      },
+      {
+        "label": "拼进 Prompt 前部",
+        "detail": "展示标准输入→输出配对",
+        "tag": "示范"
+      },
+      {
+        "label": "触发 ICL 模仿",
+        "detail": "不改参数权重即学会格式",
+        "tag": "推理"
+      }
+    ],
+    "compare": {
+      "other_term": "SFT 监督微调",
+      "this_point": "零训练成本、随时增删例子，但每次请求都要重复花输入 Token 钱。",
+      "other_point": "把成千上万例子永久刻进权重里，调用更省 Token 但训练维护成本高。",
+      "takeaway": "拿到新需求先用 **3~5 条 Few-shot** 跑通基线，真跑不稳或嫌费 Token 再考虑微调。"
+    },
+    "formula_decode": "论文里常说的 **ICL（In-Context Learning，上下文学习）** 说的就是 Few-shot——参数完全冻结，全靠注意力机制现场“照猫画虎”。"
+  },
+  "term-temperature": {
+    "plain_one_liner": "调节大模型回答“一板一眼”还是“天马行空”的随机度旋钮。",
+    "analogy_title": "严谨工程师模式 vs 头脑风暴诗人模式",
+    "analogy": "假设下一个词候选概率是「写代码 80%、画画 15%、跳舞 5%」。把 **Temperature** 拧低（0.1），模型几乎 100% 死选第一名；拧高（1.0），二三名也有很大机会被抽中。**Top-P** 则是画一条及格线（如前 90% 累计概率），把后面离谱词直接踢出奖池。",
+    "example_title": "不同业务该怎么拧旋钮",
+    "example_steps": [
+      "做 SQL 生成、JSON 工具调用、数学判题：把 `temperature = 0 ~ 0.2`，稳字当头不胡说。",
+      "做日常技术问答、助教讲解：用 `temperature = 0.5 ~ 0.7`，既准确又自然流畅。",
+      "写营销文案、起名字、头脑风暴：拉到 `temperature = 0.8 ~ 1.0`，激发多样灵感。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "模型输出 Logits",
+        "detail": "给词表每个词打原始分",
+        "tag": "打分"
+      },
+      {
+        "label": "除以 Temperature",
+        "detail": "低温拉大差距、高温拉平",
+        "tag": "缩放"
+      },
+      {
+        "label": "Softmax + Top-P 截断",
+        "detail": "扔掉尾巴上的离谱低分词",
+        "tag": "过滤"
+      },
+      {
+        "label": "按概率随机抽样",
+        "detail": "选出本步最终输出的词",
+        "tag": "采样"
+      }
+    ],
+    "compare": {
+      "other_term": "Top-K 采样",
+      "this_point": "Top-P 按累计概率动态决定留几个候选词（确定时只留 1 个，发散时留几十个），更聪明。",
+      "other_point": "Top-K 死板固定留前 K 个词，容易在答案唯一时把垃圾词也放进来。",
+      "takeaway": "实战记住：**写代码/提取 JSON 调低温（0~0.2），聊天创意调 0.7~0.9，不要同时乱调 T 和 Top-P**。"
+    },
+    "formula_decode": "公式 `p_i = Softmax(z_i / T)`：当 `T → 0` 时最大值会被除得无限大，退化成只选第一名的贪心解码（Greedy Decoding）。"
+  },
+  "term-softmax-logits": {
+    "plain_one_liner": "先把大模型算出的原始打分（Logits）送进 Softmax 转换器，变成加起来刚好 100% 的概率表。",
+    "analogy_title": "把评委打分变成得票百分比",
+    "analogy": "三个候选词的原始得分（Logits）是 `[4.0, 2.0, -1.0]`，既有正数又有负数，没法直接当概率抽奖。**Softmax** 给每个分数做指数放大再按总和一除，变成 `[87.6%, 11.8%, 0.6%]`——全是正数、总和 100%，且强者更强。",
+    "example_title": "一步看懂指数放大的威力",
+    "example_steps": [
+      "原始 Logits：`猫 = 3.0`，`狗 = 1.0`，`石头 = -2.0`。",
+      "先各自求指数 `e^x`：`e^3 ≈ 20.1`，`e^1 ≈ 2.7`，`e^-2 ≈ 0.14`（负数也变成正数！）。",
+      "除以总和 `22.94`：得到 `猫 87.6%`、`狗 11.8%`、`石头 0.6%`，直接拿去采样。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "线性层输出 Logits",
+        "detail": "词表长度（如 15 万）的原始分数",
+        "tag": "实数"
+      },
+      {
+        "label": "减去最大值防溢出",
+        "detail": "工程必备数值稳定技巧",
+        "tag": "Safe"
+      },
+      {
+        "label": "指数放大 exp(z)",
+        "detail": "全部转正并拉开分差",
+        "tag": "非线性"
+      },
+      {
+        "label": "除以总和得概率",
+        "detail": "总和严格等于 100%",
+        "tag": "概率分布"
+      }
+    ],
+    "compare": {
+      "other_term": "Sigmoid",
+      "this_point": "Softmax 用于**多选一**（15 万词里挑 1 个词，所有概率互斥且和为 1）。",
+      "other_point": "Sigmoid 用于**独立是非题**（每个标签单独算 0~100%，可以同时选中多个）。",
+      "takeaway": "大模型词表预测和 Self-Attention 权重归一化，全靠 Softmax 把原始分数变概率。"
+    },
+    "formula_decode": "公式 `Softmax(z_i) = exp(z_i - max(z)) / Σ exp(z_j - max(z))`：减去 `max(z)` 数学上完全等价，但能防止 `exp(1000)` 直接算爆溢出成 `inf/NaN`。"
+  },
+  "term-neural-network": {
+    "plain_one_liner": "把海量微小算术开关连成大网，模型学到的全部知识与直觉，都藏在几十亿个“权重数字”里。",
+    "analogy_title": "超大型音响调音台上的几百亿个旋钮",
+    "analogy": "把神经网络想象成一张挂着 **70 亿个旋钮（Weights）** 的巨型调音台。输入一句问题，电流穿过层层旋钮放大缩小，最后亮起对应的答案词。所谓“训练模型”，就是反复拧这 70 亿个旋钮，直到每次输出都悦耳准确。",
+    "example_title": "一个最小神经元到底在算什么",
+    "example_steps": [
+      "收到 3 个特征输入 `x1, x2, x3`（比如天气、距离、预算）。",
+      "分别乘上各自的重要程度权重 `w1, w2, w3` 再加偏置 `b`：`z = w1*x1 + w2*x2 + w3*x3 + b`。",
+      "通过激活函数输出一个信号交给下一层；把几万个这种单元排成矩阵并行算，就是深度学习。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "输入向量 x",
+        "detail": "文字/图像转成的数字数组",
+        "tag": "Input"
+      },
+      {
+        "label": "矩阵乘权重 W",
+        "detail": "GPU 最擅长的并行乘加运算",
+        "tag": "MatMul"
+      },
+      {
+        "label": "非线性激活",
+        "detail": "组合出复杂抽象特征",
+        "tag": "激活"
+      },
+      {
+        "label": "逐层叠加输出",
+        "detail": "几十层提炼出最终语义",
+        "tag": "Deep"
+      }
+    ],
+    "compare": {
+      "other_term": "传统规则程序（if-else）",
+      "this_point": "不靠人写死规则，而是喂数据自动拧出最优权重，能处理自然语言与图像。",
+      "other_point": "规则由程序员手写，100% 可控但面对开放语义束手无策。",
+      "takeaway": "7B 模型 = 70 亿个浮点权重参数；FP16 下约占 **14 GB 显存**（每 1B 参数约 2GB）。"
+    },
+    "formula_decode": "单层全连接公式 `y = σ(W · x + b)`：`W` 是权重矩阵（知识主体），`b` 是偏置微调，`σ` 是激活函数。"
+  },
+  "term-backprop": {
+    "plain_one_liner": "模型做错题后，从结果倒着追责到每一个参数，并顺着下坡方向微调参数的“核心自学法”。",
+    "analogy_title": "蒙眼下山 + 听坡度找最低点",
+    "analogy": "你蒙着眼站在浓雾山坡上想走到山谷最低点（误差最小）。**梯度**就是用脚感受“哪边是下坡、有多陡”；**反向传播**是从山顶到底层逐级算清楚每个旋钮该往哪边拧；**梯度下降**就是沿着下坡方向迈一小步，走几百万步就到达谷底。",
+    "example_title": "模型学「1+1=2」的完整一轮更新",
+    "example_steps": [
+      "前向传播：模型第一次瞎猜「1+1=5」，裁判算出误差 Loss 很大。",
+      "反向传播：用微积分链式法则从最后一层倒推回去，算出每个权重让结果“偏大了多少”（梯度）。",
+      "梯度下降：把推高答案的权重调小一点、把指向 2 的权重调大一点，下次再猜就变成「2.1」，越练越准。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "前向传播",
+        "detail": "算一遍预测结果并得 Loss",
+        "tag": "Forward"
+      },
+      {
+        "label": "链式法则倒推",
+        "detail": "从后往前算每个参数的梯度",
+        "tag": "Backward"
+      },
+      {
+        "label": "参数迈步更新",
+        "detail": "沿负梯度方向微调权重 W",
+        "tag": "Step"
+      },
+      {
+        "label": "清空梯度循环",
+        "detail": "进入下一批样本继续迭代",
+        "tag": "Loop"
+      }
+    ],
+    "compare": {
+      "other_term": "前向推理（Inference）",
+      "this_point": "训练需要前向 + 反向 + 存中间激活值，显存消耗往往是纯推理的 4~8 倍。",
+      "other_point": "推理只跑前向传播，不算梯度也不改权重，速度快且极省显存。",
+      "takeaway": "面试常问“为什么推理用 `torch.no_grad()`”？就是关掉反向传播计算图，省掉海量激活显存。"
+    },
+    "formula_decode": "梯度下降核心公式 `W_new = W_old - η · ∂L/∂W`：`∂L/∂W` 是坡度方向，减号表示往“下坡”走，`η`（学习率）控制每一步迈多大。"
+  },
+  "term-loss-ce": {
+    "plain_one_liner": "给大模型每一次猜词表现打扣分的裁判：猜得越准扣分越接近 0，越自信地猜错扣分越惨。",
+    "analogy_title": "带“自信惩罚”的考试评分表",
+    "analogy": "正确答案是「北京」。如果模型给了「北京」90% 信心，几乎不扣分（Loss=0.1）；如果它只给 1% 信心却把 99% 押给了「上海」，交叉熵会狠狠罚它 4.6 分，逼它下次长记性。",
+    "example_title": "看不同预测概率对应的 Loss 扣分",
+    "example_steps": [
+      "模型预测正确词概率 = `0.95` → `-ln(0.95) ≈ 0.05`（几乎满分，轻轻微调即可）。",
+      "模型预测正确词概率 = `0.50` → `-ln(0.50) ≈ 0.69`（犹豫不决，中等力度拉升）。",
+      "模型预测正确词概率 = `0.01` → `-ln(0.01) ≈ 4.61`（严重答偏，触发大梯度猛烈纠错！）。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "取出正确词概率 p",
+        "detail": "在 Softmax 分布里查标准答案",
+        "tag": "Lookup"
+      },
+      {
+        "label": "取负对数 -log(p)",
+        "detail": "p 越小惩罚越剧烈飙升",
+        "tag": "Penalty"
+      },
+      {
+        "label": "整句求平均 Loss",
+        "detail": "只对非 Mask 位置计算均值",
+        "tag": "Mean"
+      }
+    ],
+    "compare": {
+      "other_term": "MSE 均方误差",
+      "this_point": "交叉熵专为**概率分类**而生，猜错时梯度大、收敛快。",
+      "other_point": "MSE 适合预测连续数值（如房价、温度），拿来做分类梯度容易太小卡住。",
+      "takeaway": "无论预训练还是 SFT，大模型最底层的训练目标本质几乎都是 **Next-Token 交叉熵最小化**。"
+    },
+    "formula_decode": "公式 `L = -log(p_target)`：因为概率 `p` 在 `(0, 1]` 之间，`log(p)` 是负数，加个负号变成正的“扣分值”；`p=1` 时 `L=0`。"
+  },
+  "term-perplexity": {
+    "plain_one_liner": "把抽象的 Loss 翻译成大白话：“模型每吐下一个字，平均要在几个备选词里犹豫”。",
+    "analogy_title": "做完形填空的纠结程度",
+    "analogy": "如果一篇测试文章的 **PPL = 3**，说明模型读到每个空时，平均只在 3 个最靠谱的词里挑，非常顺溜；如果 **PPL = 500**，说明它完全蒙圈，每步都在 500 个词里抓瞎。",
+    "example_title": "如何用 PPL 验收模型量化有没有翻车",
+    "example_steps": [
+      "原版 FP16 模型在维基百科验证集上的 Loss = 1.8 → `PPL = e^1.8 ≈ 6.05`。",
+      "做完 AWQ 4-bit 量化后重测：`PPL = 6.18`（仅微涨 0.13，说明无损通过！）。",
+      "若某次量化参数设错，PPL 直接飙到 `38.5` → 立刻告警不能上线。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "计算验证集平均 Loss",
+        "detail": "逐词累加交叉熵求均值",
+        "tag": "Loss"
+      },
+      {
+        "label": "做自然指数 exp(Loss)",
+        "detail": "还原成直观的“等概率选项数”",
+        "tag": "exp"
+      },
+      {
+        "label": "越低代表越流畅",
+        "detail": "用于监控训练收敛与量化损耗",
+        "tag": "指标"
+      }
+    ],
+    "compare": {
+      "other_term": "下游任务准确率（如 MMLU）",
+      "this_point": "PPL 衡量“语言建模流畅度”，算得快、对微小退化极其敏感。",
+      "other_point": "下游评测衡量“真正会不会解题/写代码”，更能反映实际智商。",
+      "takeaway": "记住铁律：**同词表下 PPL 越低越好，但跨不同分词器模型严禁直接拿 PPL 比大小**。"
+    },
+    "formula_decode": "公式 `PPL = exp(Mean Cross-Entropy Loss)`：如果模型对每个词都完全猜对（Loss=0），`PPL = e^0 = 1`（理论完美下限）。"
+  },
+  "term-adamw-lr": {
+    "plain_one_liner": "决定参数“每一步迈多大”（学习率）以及“借着惯性稳步找谷底”（AdamW 优化器）的自动驾驶仪。",
+    "analogy_title": "带防滑与自动变速的山地越野车",
+    "analogy": "普通梯度下降像闭眼匀速走路，碰到平路太慢、碰到陡坡又会一步跨过头。**AdamW** 会记住历史方向（动量惯性）并给抖动剧烈的参数自动降速；再配合 **Warmup + 余弦退火**，起步轻踩油门防翻车，快到终点慢慢收脚精准停稳。",
+    "example_title": "大模型最标准的 Learning Rate 曲线",
+    "example_steps": [
+      "前 3%~5% 步（Warmup）：学习率从 0 线性升到峰值（如 `2e-5`），避免刚开训权重乱飞。",
+      "中间阶段（Cosine Decay）：沿平滑余弦曲线缓缓下降，大步探索后逐步精细打磨。",
+      "末尾收尾：降到峰值的 10% 左右，让 Loss 稳稳落在平坦的优质极小值。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "拿到当前梯度 g",
+        "detail": "来自反向传播的坡度方向",
+        "tag": "Grad"
+      },
+      {
+        "label": "更新一阶/二阶矩 m,v",
+        "detail": "平滑方向 + 自适应缩放步长",
+        "tag": "Adam"
+      },
+      {
+        "label": "解耦权重衰减 W",
+        "detail": "防止参数无限膨胀过拟合",
+        "tag": "Weight Decay"
+      },
+      {
+        "label": "按 LR 曲线迈步",
+        "detail": "Warmup + 余弦衰减稳收敛",
+        "tag": "Schedule"
+      }
+    ],
+    "compare": {
+      "other_term": "SGD（随机梯度下降）",
+      "this_point": "AdamW 收敛极快、对学习率宽容，是 Transformer 绝对标配，缺点是吃 2 倍优化器显存。",
+      "other_point": "SGD 几乎不占额外显存，但在 Transformer 这种海量参数架构上很难调稳。",
+      "takeaway": "单卡微调显存爆了时，换 **8-bit AdamW**（paged_adamw_8bit）往往能直接省出几 GB 显存！"
+    },
+    "formula_decode": "AdamW 相比原版 Adam 的“W”就是 **Decoupled Weight Decay**：直接把权重按比例缩小一点，不再混进自适应方差除法里，泛化更好。"
+  },
+  "term-overfitting": {
+    "plain_one_liner": "把练习册答案背得滚瓜烂熟、一上考场换数字就不会做的“死读书病”，正则化就是治它的药。",
+    "analogy_title": "背题库 vs 真懂公式",
+    "analogy": "只刷同一套 50 道模拟题刷了 20 遍，满分 100 但一考新题只拿 40 分——这就是**过拟合**。治法很简单：多找不同题型（扩数据）、规定不能靠死记某一个特征得分（Dropout/权重衰减）、发现模拟考变差前赶紧停手（Early Stopping）。",
+    "example_title": "训练监控曲线上怎么一眼认出过拟合",
+    "example_steps": [
+      "第 1 轮：Train Loss = 1.2，Val Loss = 1.25（都在降，健康学习中）。",
+      "第 2 轮：Train Loss = 0.6，Val Loss = 0.85（继续变强，最佳检查点！）。",
+      "第 5 轮：Train Loss = 0.08，Val Loss 反弹到 `1.45` → 典型过拟合！立刻回滚取第 2 轮权重。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "监控 Train / Val 双曲线",
+        "detail": "永远留出一份模型没见过的验证集",
+        "tag": "监控"
+      },
+      {
+        "label": "识别剪刀差拐点",
+        "detail": "训练降、验证升就是警报",
+        "tag": "诊断"
+      },
+      {
+        "label": "施加正则化手段",
+        "detail": "早停 / 降 Epoch / 混通用数据",
+        "tag": "治理"
+      }
+    ],
+    "compare": {
+      "other_term": "欠拟合（Underfitting）",
+      "this_point": "过拟合是“学太死”：训练集极好、验证集很差。",
+      "other_point": "欠拟合是“没学进去”：训练集和验证集得分都很差（需加容量、加训练步数或调高学习率）。",
+      "takeaway": "微调大模型时切记 **少轮次（2~3 Epoch）+ 高质量多样数据 + 盯住验证集 Loss**。"
+    },
+    "formula_decode": "L2 正则化（Weight Decay）就是在原 Loss 后加上 `λ · Σ W²`：权重越大扣分越多，逼模型用更平滑、更通用的规律解题。"
+  },
+  "term-activation": {
+    "plain_one_liner": "塞在神经网络层与层之间的“弯折器”，让网络能拟合弯曲复杂的现实世界，而不只是一条直线。",
+    "analogy_title": "没有关节的木棍 vs 灵活弯曲的机械臂",
+    "analogy": "无论把多少个纯线性乘法叠加（`2*(3*(4*x))`），结果永远还是一个简单乘法（`24*x`），画不出曲线。加上**激活函数**（比如负数全砍成 0 的 ReLU，或智能门控 SwiGLU），就像给木棍装上关节，能折出任意复杂的语义边界。",
+    "example_title": "三代主流激活函数的演进",
+    "example_steps": [
+      "ReLU：`max(0, x)`，极简极快，但负数区彻底躺平（Dead ReLU）。",
+      "GELU：在 0 附近平滑过渡，是 BERT 和 GPT-2/3 的时代标配。",
+      "SwiGLU：把输入分成「信号路 × 门控开关路」，动态决定放行多少信息，成 Llama / Qwen / DeepSeek 标配。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "线性矩阵乘法",
+        "detail": "汇总上一层特征信号",
+        "tag": "Linear"
+      },
+      {
+        "label": "激活函数非线性弯折",
+        "detail": "决定激活或抑制哪些特征",
+        "tag": "SwiGLU"
+      },
+      {
+        "label": "送入下一层提炼",
+        "detail": "层层堆叠出高阶语义理解",
+        "tag": "Deep"
+      }
+    ],
+    "compare": {
+      "other_term": "SwiGLU vs ReLU",
+      "this_point": "SwiGLU 通过门控相乘带来更强的表达力，同等算力下 Loss 明显更低。",
+      "other_point": "ReLU 计算最简单、天然稀疏，但在大语言模型上效果不如 SwiGLU。",
+      "takeaway": "面试问“为什么需要非线性激活”？一句秒杀：**没有非线性，100 层线性矩阵相乘在数学上等价于 1 层单矩阵**。"
+    },
+    "formula_decode": "SwiGLU 公式：`SwiGLU(x) = SiLU(xW_gate) ⊙ (xW_up)`，其中 `⊙` 是逐元素相乘，左边像电子阀门控制右边信息的通过比例。"
+  },
+  "term-residual": {
+    "plain_one_liner": "给每一层神经网络修一条“直达旁路”：输出 = 原输入 + 这一层的新改动，让上百层网络也能稳稳训练。",
+    "analogy_title": "改作文时“在原稿上批注”，而不是每遍重写",
+    "analogy": "假设 80 个编辑接力改一篇文章：如果每个人都要把整篇背下来重写，传到第 20 个人意思早就面目全非。**残差连接**让每个人只写“增量修改意见 `F(x)`”叠在原稿 `x` 上；就算某层没学到好东西，把改动设为 0 也能完整保留原稿！",
+    "example_title": "为什么残差让反向传播畅通无阻",
+    "example_steps": [
+      "前向计算：`output = x + Layer(x)`。",
+      "反向求导时，对 `x` 求导变成 `1 + Layer'(x)`。",
+      "哪怕后面几十层的 `Layer'(x)` 很小，前面的常数 **`1`** 也像一条绿色高速公路，把梯度原封不动送回第一层！"
+    ],
+    "flow_nodes": [
+      {
+        "label": "输入特征 x",
+        "detail": "分两条路往前走",
+        "tag": "Split"
+      },
+      {
+        "label": "主路算增量 F(x)",
+        "detail": "Attention 或 FFN 提炼新信息",
+        "tag": "主路"
+      },
+      {
+        "label": "旁路直连 +x",
+        "detail": "恒等映射不丢原始信息",
+        "tag": "Shortcut"
+      },
+      {
+        "label": "相加输出 x + F(x)",
+        "detail": "梯度反向直通零阻塞",
+        "tag": "Merge"
+      }
+    ],
+    "compare": {
+      "other_term": "普通直连深层网络",
+      "this_point": "支持堆叠 80~128 层 Transformer 依然稳定收敛，是深度架构的生命线。",
+      "other_point": "超过 20 层就极易梯度消失或网络退化，越深反而越蠢。",
+      "takeaway": "记住那句经典总结：残差让网络从“学整个结果”变成只学 **“增量修正（Residual）”**。"
+    },
+    "formula_decode": "公式 `y = x + F(x)` 求导得 `∂y/∂x = 1 + ∂F/∂x`，多出来的那个 `+ 1` 就是防止连乘趋近于 0 的梯度高速通道。"
+  },
+  "term-batch-epoch": {
+    "plain_one_liner": "Batch Size 是“一次一起算多少条样本”，Epoch 是“把整个数据集从头到尾刷完一遍”。",
+    "analogy_title": "批改作业的节奏",
+    "analogy": "假设全班有 1000 份作业（数据集）。老师每次收 **20 份（Batch Size = 20）** 一起总结共性错误并更新教学方法（1 个 Step），收 50 次把全班 1000 份全批完就是 **1 个 Epoch**。",
+    "example_title": "单卡显存小怎么模拟大 Batch Size",
+    "example_steps": [
+      "你想用 `Batch Size = 64` 保证训练稳定，但你的 24GB 显卡一次最多塞下 `4` 条。",
+      "开启 **Gradient Accumulation = 16**（梯度累积）：连续跑 16 次 Micro-Batch=4，把梯度累加起来不更新权重。",
+      "攒满第 16 次再统一调用一次 `optimizer.step()`，显存只需 4 条的量，效果等价于 64！"
+    ],
+    "flow_nodes": [
+      {
+        "label": "切分 Micro-Batch",
+        "detail": "按显卡显存塞入小批量",
+        "tag": "Batch"
+      },
+      {
+        "label": "累计梯度（可选）",
+        "detail": "用时间换显存凑大 Batch",
+        "tag": "Accum"
+      },
+      {
+        "label": "更新 1 次权重",
+        "detail": "完成 1 个优化 Step",
+        "tag": "Step"
+      },
+      {
+        "label": "刷完所有样本",
+        "detail": "完成 1 轮 Epoch",
+        "tag": "Epoch"
+      }
+    ],
+    "compare": {
+      "other_term": "Step（训练步数）",
+      "this_point": "Epoch 看“数据刷了几遍”，受总数据量影响。",
+      "other_point": "Step 看“参数一共更新了几次”，公式：`总 Steps = (样本数 / Batch Size) × Epochs`。",
+      "takeaway": "SFT 微调显存爆了？直接 **降 Micro-Batch + 升 Gradient Accumulation**，总有效 Batch 保持不变！"
+    },
+    "formula_decode": "有效大批次公式：`Global Batch Size = Micro-Batch × Gradient Accumulation × GPU 数量`。"
+  },
+  "term-autoregressive": {
+    "plain_one_liner": "大模型写字像接龙游戏：先猜第 1 个字，拼在题干后面再去猜第 2 个字，一个个串行吐出来。",
+    "analogy_title": "一步一步写日记，必须先写完上个字才知道下个字",
+    "analogy": "你让模型续写「春眠不觉」，它先算出下一个字最可能是「晓」；然后把「春眠不觉晓」整句再喂回自己嘴里，算出下一个字是「，」——如此循环直到吐出 `<EOS>` 结束符才停嘴。",
+    "example_title": "为什么 ChatGPT / DeepSeek 回答是逐字蹦的",
+    "example_steps": [
+      "输入「今天天气」→ 跑一遍模型 → 吐出「真」。",
+      "拼接成「今天天气真」→ 复用 KV Cache 只算新词 → 吐出「好」。",
+      "拼接成「今天天气真好」→ 吐出 `<EOS>` 结束符，整轮生成完毕。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "喂入前缀 Prompt",
+        "detail": "一次并行吃进已有上下文",
+        "tag": "Prefill"
+      },
+      {
+        "label": "预测下 1 个 Token",
+        "detail": "采样出本步新词",
+        "tag": "Sample"
+      },
+      {
+        "label": "拼回输入末尾",
+        "detail": "新词变成下一步的上文",
+        "tag": "Append"
+      },
+      {
+        "label": "循环直到 EOS",
+        "detail": "吐出停止符或达最大长度",
+        "tag": "Stop"
+      }
+    ],
+    "compare": {
+      "other_term": "非自回归 / 扩散生成",
+      "this_point": "逐词条件依赖让逻辑连贯性极强，但生成速度受限于串行步数（Memory-bound）。",
+      "other_point": "一次性并行吐出整段或像画图一样多步去噪，速度潜力大但文本精确控制较难。",
+      "takeaway": "因为推理期是自回归串行的，才催生了 **KV Cache、PagedAttention 和投机解码** 这三大加速神技！"
+    },
+    "formula_decode": "链式概率公式：`P(x_1, x_2, ..., x_n) = Π P(x_t | x_1, ..., x_{t-1})`——每个词的概率都严格以它前面所有词为条件。"
+  },
+  "term-pretraining": {
+    "plain_one_liner": "让模型在几万亿字互联网语料上疯狂做“猜下一个词”，在无人工标注下吃透世界知识与逻辑。",
+    "analogy_title": "把整座人类图书馆通读一遍打地基",
+    "analogy": "没人给网页、代码和维基百科手写标准题解，但只要把句子遮住后半截让模型猜下一个词（Next-Token Prediction），为了猜对「牛顿发现了___」和「def fib(n): ___」，模型被迫自己悟出了物理、历史和编程。",
+    "example_title": "预训练为什么是“无监督/自监督”奇迹",
+    "example_steps": [
+      "拿一句原始语料：「床前明月光」。",
+      "自动拆成 4 道免费练习题：「床→前」「床前→明」「床前明→月」「床前明月→光」。",
+      "在数万亿 Token 上反复算这几百亿道题，模型就长出了通用语言与知识底座。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "海量清洗去重语料",
+        "detail": "网页、书籍、代码、论文数万亿词",
+        "tag": "Data"
+      },
+      {
+        "label": "Next-Token Prediction",
+        "detail": "每个位置预测下一个词算 Loss",
+        "tag": "自监督"
+      },
+      {
+        "label": "千卡集群数月训练",
+        "detail": "按 Scaling Law 烧出通用能力",
+        "tag": "Compute"
+      },
+      {
+        "label": "产出 Base 基座模型",
+        "detail": "知识渊博但还需后训练对齐",
+        "tag": "Base"
+      }
+    ],
+    "compare": {
+      "other_term": "后训练（Post-training：SFT + RL）",
+      "this_point": "预训练耗掉 95%+ 算力，核心任务是**灌入世界知识与通用智能**。",
+      "other_point": "后训练算力占比极小，核心任务是**把已有知识激发出来、教会听从指令和深度思考**。",
+      "takeaway": "业内名言：**预训练决定模型的能力上限，后训练决定模型好不好用**。"
+    },
+    "formula_decode": "预训练本质就是海量文本上的 Causal Language Modeling（因果语言建模），借助下三角遮罩让一句话里所有位置的预测题一次并行算完。"
+  },
+  "term-base-vs-instruct": {
+    "plain_one_liner": "Base 模型是只会“顺着往下续写”的原始大脑，Instruct/Chat 模型才是听懂人话、按指令办事的助手。",
+    "analogy_title": "刚毕业的博学理论派 vs 接受过岗前培训的专业顾问",
+    "analogy": "你问 **Base 模型**：「请给我写一份辞职信」，它可能会顺着续写成一篇试题集：「2. 请给我写一份请假条 3. 请给我写一份检讨书」；而 **Instruct 模型** 经过对话模板微调，会立刻乖乖给你写出礼貌得体的辞职信。",
+    "example_title": "同一句提问下两者的真实输出差异",
+    "example_steps": [
+      "输入：「什么是 KV Cache？」",
+      "Base 模型反应：以为你在写博客目录，顺手接着吐出「什么是 FlashAttention？什么是 RoPE？」",
+      "Instruct 模型反应：识别出 `<|user|>` 提问角色，立刻切换到 `<|assistant|>` 给出条理清晰的解答。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "Base 基座模型",
+        "detail": "纯预训练产物，擅长文本续写",
+        "tag": "Pretrain"
+      },
+      {
+        "label": "SFT 指令对话微调",
+        "detail": "学会 User/Assistant 问答格式",
+        "tag": "SFT"
+      },
+      {
+        "label": "RLHF / DPO / GRPO",
+        "detail": "对齐偏好、学会拒答与推理",
+        "tag": "Align"
+      },
+      {
+        "label": "Instruct / Chat 模型",
+        "detail": "可直接对接业务与 Agent",
+        "tag": "可用"
+      }
+    ],
+    "compare": {
+      "other_term": "Reasoning 推理模型（如 V4 Pro）",
+      "this_point": "Instruct 模型偏重快响应、听指令、按格式输出。",
+      "other_point": "Reasoning 模型在 Instruct 基础上强化了长思维链（CoT）RL 训练，擅长数学/代码难题。",
+      "takeaway": "在 HuggingFace 下权重做应用或微调客服助手，**认准名字带 `Instruct` 或 `Chat` 的版本**！"
+    },
+    "formula_decode": "对话模型内部靠 **Chat Template**（特殊角色标记如 `<|im_start|>user ... <|im_end|>`）来区分谁在说话，微调时模板对不上会直接答非所问。"
+  },
+  "term-prompt-rag-ft": {
+    "plain_one_liner": "大模型落地三大手段的选型指南：调指令用 Prompt，补新知识用 RAG，改习惯和专精技能再微调。",
+    "analogy_title": "现场口头叮嘱 vs 开卷带参考书 vs 闭关特训三个月",
+    "analogy": "**Prompt** 就像考试前叮嘱两句“字写工整分点答”（最便宜、立刻生效）；**RAG** 像允许开卷带最新公司手册进考场（随时换书、不瞎编）；**Fine-tuning** 像送去专业培训班练三个月特定话术与代码风格（最重、最贵）。",
+    "example_title": "三个真实大厂需求怎么选型",
+    "example_steps": [
+      "需求 1：让输出严格按 Markdown 表格排好 → **先写 Prompt + Few-shot**（10 分钟搞定）。",
+      "需求 2：做公司内部 HR 制度问答，政策每周都变 → **必选 RAG**（更新文档即生效，可附来源）。",
+      "需求 3：让小模型把 3000 字复杂协议稳稳转成专用 DSL 代码 → **用微调（LoRA/SFT）** 把技能内化省 Token。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "Step 1: Prompt 工程",
+        "detail": "零成本验证想法、摸清模型底线",
+        "tag": "最快"
+      },
+      {
+        "label": "Step 2: 接入 RAG",
+        "detail": "注入实时/私有知识、压制幻觉",
+        "tag": "补知识"
+      },
+      {
+        "label": "Step 3: 微调 Fine-tune",
+        "detail": "固化风格、降延迟省 Prompt 费",
+        "tag": "炼内功"
+      }
+    ],
+    "compare": {
+      "other_term": "RAG vs 微调",
+      "this_point": "RAG 管「**知道什么新事实**」（外部记忆，可溯源、随时删改）。",
+      "other_point": "微调管「**怎么说话和怎么干活**」（行为习惯、特定格式与垂直技能）。",
+      "takeaway": "面试万能金句：**先 Prompt 跑通，缺知识上 RAG，控成本/锁风格再微调，复杂场景常 RAG + 微调联用**。"
+    },
+    "formula_decode": "记住成本递增阶梯：`Prompt（几元/分钟级） < RAG（百元/天级） < LoRA 微调（千元/周级） < 全参/继续预训练（百万级）`。"
+  },
+  "term-gpu-vram-cuda": {
+    "plain_one_liner": "GPU 是万核并行计算引擎，VRAM 是卡上极速工作台，CUDA 是让上万核心听指挥的软件护城河。",
+    "analogy_title": "10 名数学教授（CPU）vs 10000 名小学生（GPU）",
+    "analogy": "做一道复杂逻辑题，CPU（教授）极快；但大模型要同时做几亿次简单乘法，GPU（1 万名小学生同时算）甩 CPU 几十条街。**VRAM（显存）** 就是教室课桌面积——模型太大课桌放不下就直接报错 **OOM（Out Of Memory）**。",
+    "example_title": "为什么显存比算力更容易先卡脖子",
+    "example_steps": [
+      "一张 24GB 消费级显卡（如 4090）跑 7B FP16 模型：权重先吃掉 14GB。",
+      "剩下 10GB 要分给上下文 KV Cache 和系统开销——一旦并发用户多了或上下文拉到 32K，立刻 OOM。",
+      "这就是为什么生产部署既要买大显存卡（A100/H100 80GB），也要用量化和 PagedAttention 抠显存。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "PyTorch / vLLM 代码",
+        "detail": "高层 Python 发起矩阵计算",
+        "tag": "上层"
+      },
+      {
+        "label": "CUDA / Triton 算子",
+        "detail": "把计算切成数万并行线程",
+        "tag": "调度"
+      },
+      {
+        "label": "VRAM 显存搬运",
+        "detail": "把权重与 KV 送进计算核心",
+        "tag": "带宽瓶颈"
+      },
+      {
+        "label": "Tensor Core 计算",
+        "detail": "专攻矩阵乘加的硬件加速单元",
+        "tag": "算力"
+      }
+    ],
+    "compare": {
+      "other_term": "内存（RAM）vs 显存（VRAM）",
+      "this_point": "VRAM 紧贴 GPU 核心，带宽高达 1~3 TB/s，是 AI 推理的高速战场。",
+      "other_point": "主板 RAM 容量大便宜，但经 PCIe 传给 GPU 极慢（几十 GB/s），放这里跑模型会卡成幻灯片。",
+      "takeaway": "速算口诀：**模型 FP16 显存 ≈ 参数量(B) × 2 GB**，推理至少再留 20%~40% 给 KV Cache。"
+    },
+    "formula_decode": "单卡推理显存粗算：`VRAM ≈ 权重(参数量 × 每参字节数) + KV Cache + 激活临时显存`，INT4 量化下 7B 权重只需约 3.5~4 GB。"
+  },
+  "term-precision-fp": {
+    "plain_one_liner": "控制每个参数用几个字节存小数：精简位数能让模型“瘦身” 2~4 倍、显存和速度双丰收。",
+    "analogy_title": "保留小数点后 8 位 vs 保留 1 位",
+    "analogy": "称体重时写 `65.12345678 kg`（FP32）和写 `65.1 kg`（BF16/FP16），对选衣服尺码完全没差别，但笔记本少写一半字、读得快一倍！量化到 `65 kg`（INT8/INT4）甚至省 4 倍纸。",
+    "example_title": "一张表看懂 7B 模型在不同精度下的体重",
+    "example_steps": [
+      "FP32（4 字节/参）：占 **28 GB**，极精准但又大又慢，现在仅用于保存关键主权重与优化器。",
+      "BF16 / FP16（2 字节/参）：占 **14 GB**，**BF16** 数值范围和 FP32 一样宽不容易算爆，是大模型训练绝对标配。",
+      "FP8 / INT8（1 字节）→ **7 GB**；INT4（0.5 字节）→ **3.5 GB**，笔记本显卡都能跑！"
+    ],
+    "flow_nodes": [
+      {
+        "label": "FP32 全精度",
+        "detail": "4 字节，基准精度",
+        "tag": "28GB/7B"
+      },
+      {
+        "label": "BF16 脑浮点",
+        "detail": "2 字节宽范围，训练主力",
+        "tag": "14GB/7B"
+      },
+      {
+        "label": "FP8 / INT8",
+        "detail": "1 字节，几乎无损推理加速",
+        "tag": "7GB/7B"
+      },
+      {
+        "label": "INT4 / NF4",
+        "detail": "0.5 字节，极致省显存部署",
+        "tag": "3.5GB/7B"
+      }
+    ],
+    "compare": {
+      "other_term": "BF16 vs FP16",
+      "this_point": "BF16 有 8 位指数位（范围和 FP32 一样大），训练梯度再大也不易溢出变 NaN。",
+      "other_point": "FP16 只有 5 位指数位（上限仅 65504），大模型训练极易溢出，必须配复杂的 Loss Scaling。",
+      "takeaway": "记住口诀：**训练认准 BF16，线上大集群降本用 FP8，消费卡本地跑用 INT4（AWQ/GGUF）**。"
+    },
+    "formula_decode": "显存换算超简单：`权重显存(GB) ≈ 参数量(B) × (Bit数 / 8)`，例如 70B 模型用 4-bit 量化 ≈ `70 × 0.5 = 35 GB`，单张 48GB 卡就能塞下！"
+  },
+  "term-streaming-sse": {
+    "plain_one_liner": "让模型边想边吐字、前端像打字机一样逐字呈现的实时推送技术，彻底告别十几秒白屏干等。",
+    "analogy_title": "旋转寿司上一盘吃一盘 vs 等满汉全席 20 道菜全炒完才上桌",
+    "analogy": "大模型写 500 字可能需要 10 秒。不开流式，用户要盯着转圈圈傻等 10 秒才一下子全弹出来；开了 **Streaming（SSE）**，0.5 秒出第一个字，用户边读前面模型边写后面，体感快 10 倍！",
+    "example_title": "SSE 流式响应长什么样",
+    "example_steps": [
+      "客户端发请求时带上参数 `\"stream\": true`。",
+      "服务器保持 HTTP 连接不断开，每生成 1 个 Token 就吐一行 `data: {\"delta\": {\"content\": \"你\"}}`。",
+      "前端每收到一片就立刻拼接到聊天气泡上，直到收到 `data: [DONE]` 结束流。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "请求 stream: true",
+        "detail": "建立单向长连接",
+        "tag": "HTTP"
+      },
+      {
+        "label": "服务端逐片推送",
+        "detail": "SSE 格式 data: {...} 实时下发",
+        "tag": "Chunk"
+      },
+      {
+        "label": "前端增量渲染",
+        "detail": "首字 0.5s 现身，边生成边阅读",
+        "tag": "低 TTFT"
+      },
+      {
+        "label": "收到 [DONE] 关闭",
+        "detail": "释放连接完成本轮对话",
+        "tag": "Done"
+      }
+    ],
+    "compare": {
+      "other_term": "WebSocket",
+      "this_point": "SSE 基于标准 HTTP、天然支持断线重连、过代理网关极省心，专为“服务端单向推字”而生。",
+      "other_point": "WebSocket 支持双向全双工实时互发，适合实时语音对话、多人联机游戏。",
+      "takeaway": "文本对话一律用 **SSE**；实时可打断的语音通话 Agent 才上 **WebSocket / WebRTC**。"
+    },
+    "formula_decode": "SSE 的 HTTP 响应头标志是 `Content-Type: text/event-stream`，Nginx 反代时务必配 `proxy_buffering off;` 否则 Nginx 会攒满缓存导致打字机失效！"
+  },
+  "term-api-json-schema": {
+    "plain_one_liner": "让大模型不再自由发挥写散文，而是严格按你规定的 JSON 字段名和类型交数据，代码才能直接接管。",
+    "analogy_title": "发一张带格子和填表规范的体检单",
+    "analogy": "如果你只口头问用户“报一下信息”，有人回“我叫张三 22 岁”，有人写一整段小作文，程序根本没法解析。给一张 **JSON Schema** 表格（`name: 必填字符串, age: 必填整数`），填出来就能直接入库。",
+    "example_title": "Agent 从用户话里提取订票参数",
+    "example_steps": [
+      "用户说：「帮我订明天去上海的机票，预算 1500 内」。",
+      "通过 API 的 `response_format` 传入 JSON Schema，限定必须返回 `city`、`date`、`max_price` 三个字段。",
+      "模型 100% 稳定吐出 `{\"city\": \"上海\", \"date\": \"2026-12-09\", \"max_price\": 1500}`，后端直接调订票接口！"
+    ],
+    "flow_nodes": [
+      {
+        "label": "定义 JSON Schema",
+        "detail": "声明字段名、类型与必填项",
+        "tag": "契约"
+      },
+      {
+        "label": "API 约束解码",
+        "detail": "底层屏蔽非法字符保语法必合法",
+        "tag": "Constrain"
+      },
+      {
+        "label": "后端反序列化",
+        "detail": "Pydantic / Dart 直接转强类型对象",
+        "tag": "安全执行"
+      }
+    ],
+    "compare": {
+      "other_term": "Prompt 口头要求返回 JSON",
+      "this_point": "Schema 约束从采样层掐断非法格式，解析成功率逼近 100%。",
+      "other_point": "光靠口头叮嘱经常多吐 `好的！这是 JSON：```json ...`，线上极易 `JSONDecodeError` 崩溃。",
+      "takeaway": "生产级 Agent 标配：**Structured Outputs（JSON Schema）+ 代码层 Pydantic 校验 + 失败自动重试**。"
+    },
+    "formula_decode": "你现在用的智阶 App 后端（FastAPI）和 DeepSeek 助教之间，就是靠约定 `{\"reply\": \"...\", \"follow_up_suggestions\": [...]}` 实现结构化交互的！"
+  },
+  "term-multimodal-vlm": {
+    "plain_one_liner": "给只会读文字的大语言模型装上“眼睛和耳朵”，让它能直接看图、读截图报错、理解表格和视频。",
+    "analogy_title": "把图片翻译成大模型能听懂的“视觉词元”",
+    "analogy": "LLM 本身只认识词向量。**VLM（视觉语言模型）** 在前面加了一个视觉翻译官（ViT 编码器）：先把一张照片切成几十个小方块，每个方块翻译成和文字同维度的向量，跟你的文字提问排成一排送进同一个 Transformer 里一起看。",
+    "example_title": "发一张手机 App 报错截图给多模态模型",
+    "example_steps": [
+      "视觉编码器把你的截图切成网格块，提取按钮位置、红色报错文字与排版特征。",
+      "投影器（Projector）把这些视觉特征对齐成“视觉 Token”拼在你的提问「这里哪里有 Bug？」前面。",
+      "大模型用 Self-Attention 同时扫过视觉 Token 和文字 Token，直接指出「底部两个按钮贴在一起了」。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "图像切块 ViT 编码",
+        "detail": "把像素网格转成视觉特征向量",
+        "tag": "Vision"
+      },
+      {
+        "label": "跨模态投影器",
+        "detail": "映射到与文字相同的向量空间",
+        "tag": "Align"
+      },
+      {
+        "label": "拼接文本进 LLM",
+        "detail": "图文 Token 混合做自注意力",
+        "tag": "Fusion"
+      },
+      {
+        "label": "输出图文理解答案",
+        "detail": "精准定位细节并回答问题",
+        "tag": "Output"
+      }
+    ],
+    "compare": {
+      "other_term": "传统 OCR + 纯文本 LLM",
+      "this_point": "VLM 直接看见版面结构、颜色、图表趋势和图标位置，不会丢空间信息。",
+      "other_point": "OCR 只能扣出干巴巴的文字，遇到架构图、UI 排版 Bug 或手绘草图直接抓瞎。",
+      "takeaway": "用 VLM 接口记得注意 **图片分辨率会折算成大量视觉 Token**，传大图前适当压缩能省很多钱和延迟。"
+    },
+    "formula_decode": "主流多模态架构铁三角：`Vision Encoder（眼睛）+ Connector/Projector（翻译桥）+ LLM Backbone（大脑）`。"
+  },
+  "term-vector-db": {
+    "plain_one_liner": "不按字面死匹配、专门存高维向量并能毫秒级搜出“意思最相近”段落的专用数据库。",
+    "analogy_title": "按“口味地图”找餐厅，而不是按店名首字母查字典",
+    "analogy": "传统数据库（MySQL）像查新华字典，搜「头疼」就找不到写着「偏头痛缓解办法」的文档；**向量数据库** 把每篇文档放到一张“语义坐标地图”上，搜「头疼」直接圈出周围最近的几家邻居，语义相近全捞出来！",
+    "example_title": "企业知识库问答的幕后查询",
+    "example_steps": [
+      "离线入库：把 1 万篇公司文档切片，用 Embedding 模型转成 1024 维向量存进向量库。",
+      "在线提问：员工问「年假没休完能换钱吗？」，同样转成 1024 维查询向量。",
+      "向量库走 HNSW 索引 5 毫秒内找出语义最接近的 5 段《休假制度》，交回给大模型作答。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "文档切片 + Embedding",
+        "detail": "文本变成高维数字坐标",
+        "tag": "入库"
+      },
+      {
+        "label": "构建 ANN 向量索引",
+        "detail": "用 HNSW 等加速近邻检索",
+        "tag": "索引"
+      },
+      {
+        "label": "向量相似度检索",
+        "detail": "毫秒捞出 Top-K 语义相近块",
+        "tag": "检索"
+      },
+      {
+        "label": "支持元数据过滤",
+        "detail": "可叠加部门/时间权限筛选",
+        "tag": "Filter"
+      }
+    ],
+    "compare": {
+      "other_term": "Elasticsearch（全文关键词库）",
+      "this_point": "擅长理解同义词、换种说法提问的语义搜索。",
+      "other_point": "擅长精准匹配错误码、人名、商品型号等字面关键词（BM25）。",
+      "takeaway": "生产级 RAG 几乎都是 **向量检索 + 关键词检索双路混合（Hybrid Search）**，取长补短。"
+    },
+    "formula_decode": "选型口诀：几万条小项目直接上 **SQLite/pgvector** 零额外运维；百万级以上高并发再上 **Milvus / Qdrant** 专业向量库。"
+  },
+  "term-dot-product-dim": {
+    "plain_one_liner": "维度就是衡量一个词的“特征项数量”，点积就是算两个词在所有特征项上有多合拍。",
+    "analogy_title": "用 1000 道性格测试题算两个人的默契度",
+    "analogy": "把「猫」和「橘猫」分别做一套 1024 道题的打分表（这就是 **1024 维向量**）：毛茸茸？+0.9；爱吃鱼？+0.8；会写代码？-0.9。把两张表逐题相乘再加总（**点积**），答案一致就正正得正、负负得正，总分越高越像！",
+    "example_title": "用 3 维小向量手算一遍点积",
+    "example_steps": [
+      "假设三个维度分别代表 `[毛茸茸, 电子产品, 会叫]`。",
+      "「小猫」=`[0.9, 0.0, 0.8]`，「小狗」=`[0.9, 0.0, 0.9]`，「手机」=`[0.0, 1.0, 0.2]`。",
+      "算点积：`猫·狗 = 0.81 + 0 + 0.72 = 1.53`（超亲近）；`猫·手机 = 0 + 0 + 0.16 = 0.16`（毫不相干）！"
+    ],
+    "flow_nodes": [
+      {
+        "label": "文本转 D 维向量",
+        "detail": "常见维度 768 / 1024 / 1536",
+        "tag": "Dim"
+      },
+      {
+        "label": "L2 单位归一化",
+        "detail": "把向量长度统一缩放到 1",
+        "tag": "Norm"
+      },
+      {
+        "label": "逐项相乘求和",
+        "detail": "即点积，此时等价余弦相似度",
+        "tag": "Dot"
+      }
+    ],
+    "compare": {
+      "other_term": "欧氏距离（L2 Distance）",
+      "this_point": "点积/余弦相似度看方向夹角，非常适合高维文本语义匹配且硬件乘法极快。",
+      "other_point": "欧氏距离看两点直线距离，受向量绝对长度影响较大。",
+      "takeaway": "把向量提前做一次 **L2 归一化**，之后直接算点积就是余弦相似度，省算力又稳！"
+    },
+    "formula_decode": "点积公式 `a · b = Σ(a_i × b_i) = |a||b|cos(θ)`：一旦提前归一化让 `|a| = |b| = 1`，点积就严格等于 `cos(θ)`。"
+  },
+  "term-recall-precision": {
+    "plain_one_liner": "评价搜索和识别好坏的两把尺子：召回率看“宁可错杀不可漏网”，精确率看“出手必中不误伤”。",
+    "analogy_title": "池塘捞金鱼：一网打尽 vs 颗颗精品",
+    "analogy": "池塘里藏着 10 条真金鱼和 90 条杂鱼。你撒大网捞上来 20 条，里面含 9 条金鱼和 11 条杂鱼：**召回率 Recall = 9/10 = 90%**（几乎没漏掉！），**精确率 Precision = 9/20 = 45%**（混进不少杂鱼）。",
+    "example_title": "RAG 检索里为什么要分「粗排保召回 + 精排保精确」",
+    "example_steps": [
+      "第一关（向量+BM25 召回 Top-50）：目标拉满 **Recall**，确保真正能答出问题的那 2 段话绝不能漏掉。",
+      "第二关（Reranker 精排留 Top-5）：把刚才混进来的 45 段杂鱼踢掉，拉高 **Precision**，避免噪声干扰大模型。",
+      "最后用 **F1** 综合打分，防止系统靠“把 1000 篇全返回”刷出 100% 假召回。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "统计 TP / FP / FN",
+        "detail": "抓对、误抓、漏抓三个基础数",
+        "tag": "混淆矩阵"
+      },
+      {
+        "label": "算 Recall 召回率",
+        "detail": "TP / (TP + FN) 防漏掉真答案",
+        "tag": "求全"
+      },
+      {
+        "label": "算 Precision 精确率",
+        "detail": "TP / (TP + FP) 防混进垃圾",
+        "tag": "求准"
+      },
+      {
+        "label": "算 F1 调和平均",
+        "detail": "任一项太低都会拉垮总分",
+        "tag": "平衡"
+      }
+    ],
+    "compare": {
+      "other_term": "Accuracy（总体准确率）",
+      "this_point": "Recall/Precision/F1 在正负样本极度悬殊时依然诚实有效。",
+      "other_point": "1000 封邮件里只有 1 封欺诈邮件时，无脑全判正常 Accuracy 都有 99.9%，完全掩盖漏检！",
+      "takeaway": "安全风控/RAG 初筛优先保 **Recall**；直接自动执行不可逆操作时优先保 **Precision**。"
+    },
+    "formula_decode": "公式 `F1 = 2 × P × R / (P + R)`：用调和平均而非普通平均，意味着如果 Recall=100% 但 Precision=0%，F1 直接是 0，杜绝偏科刷分。"
+  },
+  "term-latency-throughput": {
+    "plain_one_liner": "延迟是“一个人等多久能拿到奶茶”，吞吐量是“奶茶店一小时总共能出多少杯”。",
+    "analogy_title": "坐跑车（低延迟）vs 坐高铁（高吞吐）",
+    "analogy": "开跑车送 1 个人去隔壁市 30 分钟就到（**低延迟**），但一次只拉 2 人（低吞吐）；高铁要等检票发车耗时 1 小时（单人延迟高一点），但一趟拉 1000 人（**超高吞吐**）。",
+    "example_title": "AI 推理部署里怎么平衡这两者",
+    "example_steps": [
+      "聊天助手 / 语音交互：用户盯着屏幕等，必须死磕 **低延迟**（TTFT < 0.8s，吐字 > 30 token/s）。",
+      "半夜离线给 100 万条商品写摘要：没人盯着等，拉大 Batch 吃满 GPU 狂冲 **高吞吐**，把单张卡成本压到极致。",
+      "vLLM 的 Continuous Batching 就是为了在保证低延迟的同时把总吞吐也拉高好几倍。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "衡量单请求快慢",
+        "detail": "TTFT 首字 + TPOT 吐字间隔",
+        "tag": "Latency"
+      },
+      {
+        "label": "衡量系统总产能",
+        "detail": "每秒全集群输出总 Token 数",
+        "tag": "Throughput"
+      },
+      {
+        "label": "调节 Batch 大小",
+        "detail": "在用户体验与显卡账单间取舍",
+        "tag": "Trade-off"
+      }
+    ],
+    "compare": {
+      "other_term": "P99 延迟 vs 平均延迟",
+      "this_point": "线上 SLA 永远盯 **P95 / P99**（最慢那 1% 用户的体验），因为长尾卡顿最毁口碑。",
+      "other_point": "平均延迟容易被极快请求掩盖，掩饰偶发 10 秒卡死。",
+      "takeaway": "面试聊推理优化，同时报出「**TTFT 降了 X%、P99 稳在 Y 秒、单卡吞吐翻了 Z 倍**」直接拉满工程专业度！"
+    },
+    "formula_decode": "单条生成总耗时：`E2E Latency = TTFT（首字时间）+ TPOT（每字耗时）× 生成 Token 数`。"
+  },
+  "term-benchmark": {
+    "plain_one_liner": "业界公认的大模型“统一高考卷”，用来量化对比不同模型在知识、数学、写码和修 Bug 上的硬实力。",
+    "analogy_title": "不同科目的标准联赛成绩单",
+    "analogy": "光听厂商吹“史上最强”没用，大家统一拉去考同一套卷子：**MMLU** 考百科常识，**AIME/GSM8K** 考奥数，**LiveCodeBench** 考写算法题，**SWE-bench** 直接丢一个真实 GitHub 开源仓库让 Agent 自己找 Bug 提 PR！",
+    "example_title": "选型时怎么看榜不踩坑",
+    "example_steps": [
+      "做代码 Agent 重点看 **SWE-bench Verified** 与 **LiveCodeBench**，别只看文科闲聊分。",
+      "优先看有“防泄题机制”的动态新榜（每月更新新题），避开早被各家背熟的老题库。",
+      "挑出榜单前 3 名后，一定要拿自家业务的 50 条真实 case 实测一轮再拍板。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "挑选权威公开榜",
+        "detail": "按场景对应知识/代码/Agent 榜",
+        "tag": "初筛"
+      },
+      {
+        "label": "排查数据污染风险",
+        "detail": "警惕背过题库的虚高刷榜",
+        "tag": "甄别"
+      },
+      {
+        "label": "跑自有业务评测集",
+        "detail": "结合延迟与价格做最终选型",
+        "tag": "定型"
+      }
+    ],
+    "compare": {
+      "other_term": "Chatbot Arena 盲测天梯",
+      "this_point": "标准 Benchmark 自动化、可复现，适合客观能力（数学/代码/工具调用）。",
+      "other_point": "Arena 由真实人类双盲投票，更反映对话顺眼度，但也容易偏向“爱写长文排版好看”的模型。",
+      "takeaway": "记住那句行业铁律：**公榜用来初筛候选名单，私榜（自家 Eval）决定谁上生产**。"
+    },
+    "formula_decode": "代码榜常见的 `Pass@1` 指标意思是：**只让模型写 1 次代码，直接跑通全部隐藏单元测试的通过率**（比允许试 10 次的 Pass@10 严苛得多）。"
+  },
+  "term-open-vs-closed": {
+    "plain_one_liner": "选大模型时的核心路线抉择：直接买闭源厂商 API 省心求上限，还是拿开源权重私有部署保安全控成本。",
+    "analogy_title": "打网约车（闭源 API）vs 买私家车（开源权重）",
+    "analogy": "偶尔出门打网约车（闭源 API），不用买车位、不用保养，随时坐最新豪车；如果公司每天跑 1000 趟且运送机密文件，自己买车队改装（开源权重私有部署）既省长期油钱又绝对不泄密。",
+    "example_title": "大厂最常用的“大小模型混合路由”",
+    "example_steps": [
+      "简单分类、意图识别、敏感词过滤（占 70% 流量）→ 私有部署开源 7B/14B 模型，极速几乎零边际成本。",
+      "复杂多步推理、高难度代码规划（占 30% 流量）→ 路由给顶尖旗舰模型 API（如 DeepSeek V4 Pro）。",
+      "整体账单直降 60%，核心效果丝毫不打折！"
+    ],
+    "flow_nodes": [
+      {
+        "label": "评估数据合规要求",
+        "detail": "金融/政务涉密数据优先私有化",
+        "tag": "安全"
+      },
+      {
+        "label": "测算日均调用量",
+        "detail": "低量用 API，超高量私有化划算",
+        "tag": "成本"
+      },
+      {
+        "label": "按需做混合路由",
+        "detail": "简单给开源小模型，难题给旗舰",
+        "tag": "最优解"
+      }
+    ],
+    "compare": {
+      "other_term": "真正开源（Open Source）vs 开放权重（Open-weight）",
+      "this_point": "开放权重把训练好的 `.safetensors` 文件公开供下载推理/微调，但可能不公开训练数据集。",
+      "other_point": "完全开源连训练代码、语料配方和商用自由协议（如 Apache 2.0 / MIT）全部透明公开。",
+      "takeaway": "开源权重上线前一定检查 License，并把 **GPU 租赁 + 推理运维人力** 算进总成本再跟 API 比价。"
+    },
+    "formula_decode": "成本临界点：`月 API 费用 > (私有 GPU 月租 + 运维摊销)` 且有稳定高并发时，私有化开源模型才真正开始省钱。"
+  },
+  "term-rl-reward": {
+    "plain_one_liner": "不手把手教死步骤，而是给模型定好“做好了加分、做错了扣分”的规则，让它自己试错悟出高招。",
+    "analogy_title": "训小狗捡飞盘 vs 照着菜谱一步步抄",
+    "analogy": "SFT 像按着模型的手一笔一画描红，老师画多好它最多就多好；**强化学习（RL）** 则像给它发飞盘和零食（**Reward 奖励信号**）——只要它自己摸索出能解开奥数题、跑通单元测试的新思路，就立刻给大额加分，于是它越练越强！",
+    "example_title": "代码推理模型怎么靠 RL 自我进化",
+    "example_steps": [
+      "给一道算法题，让模型用不同思路一口气写出 8 份解题过程与代码。",
+      "丢进沙箱自动跑单元测试：通过的得 `+1` 分，报错的得 `0` 分（这叫可验证奖励 RLVR）。",
+      "用 GRPO 等算法强化高分思路的生成概率，模型慢慢自己学会了“先想边界条件、写完自己验算”！"
+    ],
+    "flow_nodes": [
+      {
+        "label": "策略模型多路采样",
+        "detail": "对同一问题尝试多种解法",
+        "tag": "Explore"
+      },
+      {
+        "label": "奖励信号打分",
+        "detail": "由奖励模型或单测规则评判",
+        "tag": "Reward"
+      },
+      {
+        "label": "强化高分路径",
+        "detail": "调高好策略概率、压低坏策略",
+        "tag": "Update"
+      },
+      {
+        "label": "涌现长思考能力",
+        "detail": "学会反思、回溯与自我校验",
+        "tag": "Emerge"
+      }
+    ],
+    "compare": {
+      "other_term": "SFT（监督微调）",
+      "this_point": "RL 靠结果反馈探索更优解法，能突破人类示范上限，尤其在数学/代码领域爆发惊人。",
+      "other_point": "SFT 靠模仿标准答案，稳且省算力，是 RL 启动前的必要基础。",
+      "takeaway": "现代后训练黄金流水线：**少量精品 SFT 冷启动 → 可验证 RL（GRPO）拉满推理能力**。"
+    },
+    "formula_decode": "RL 目标就是最大化期望奖励 `max E[Reward(y | x)] - β · KL(新模型 || 原模型)`，后面减去的 KL 项防止模型为了刷分把正常人话给忘了。"
+  },
+  "term-cnn-rnn-transformer": {
+    "plain_one_liner": "AI 发展史上的三代主力发动机：CNN 擅长看图扫局部，RNN 擅长逐字读序列，Transformer 靠全局并行注意力一统大模型时代。",
+    "analogy_title": "放大镜扫描（CNN）vs 逐字默读（RNN）vs 一眼全览（Transformer）",
+    "analogy": "看一幅画找猫耳朵，用小放大镜从左到右扫最省事（**CNN**）；听一段广播只能按时间顺序一秒一秒记（**RNN**）；而 **Transformer** 像把整页纸铺开在桌上，所有字同时互相连线对齐，速度和全局理解力全面爆发！",
+    "example_title": "三代架构各在什么时候大显身手",
+    "example_steps": [
+      "早期 CV（图像识别/人脸检测）：**CNN** 靠卷积核提取边缘→纹理→物体，算力省且自带空间平移不变性。",
+      "早期 NLP（语音/早期翻译）：**RNN / LSTM** 靠循环隐状态记上文，但句子超过几百字就梯度消失、吃不满 GPU。",
+      "大语言模型与多模态时代：**Transformer** 凭借并行训练 + Scaling Law 吞吐万亿数据，横扫文本、代码、图像与音频。"
+    ],
+    "flow_nodes": [
+      {
+        "label": "CNN 局部卷积",
+        "detail": "滑动窗口提取图像空间特征",
+        "tag": "视觉"
+      },
+      {
+        "label": "RNN 串行递推",
+        "detail": "按时间步传递隐状态，难并行",
+        "tag": "时序"
+      },
+      {
+        "label": "Transformer 全局注意",
+        "detail": "并行计算任意两词关系",
+        "tag": "大一统"
+      }
+    ],
+    "compare": {
+      "other_term": "SSM / Mamba（线性注意力新派）",
+      "this_point": "Transformer 全局精确回忆能力最强，但长序列注意力复杂度 O(N²)。",
+      "other_point": "Mamba 等把 RNN 思想硬件并行化，推理复杂度降到 O(N)，适合百万字超长流式输入。",
+      "takeaway": "记住演进脉络：**CNN 强局部、RNN 强线性记忆、Transformer 强全局并行**，现在前沿流行 Transformer + 线性注意力的混合架构。"
+    },
+    "formula_decode": "复杂度一句话对比：序列长度 N 下，RNN 推理显存 O(1) 但训练不可并行；Transformer 训练全并行但注意力计算 O(N²)。"
+  },
+  "term-workflow-vs-agent": {
+    "plain_one_liner": "Workflow 是人画好固定流程图让 AI 干活，Agent 是只给目标和工具箱让 AI 自己规划探索。",
+    "analogy_title": "按固定菜谱流水线炒菜（Workflow）vs 请主厨看冰箱自由发挥（Agent）",
+    "analogy": "如果每天只需要“提取发票→核对金额→写入表格”，画死 3 步固定流水线（**Workflow**）又快又便宜绝不跑偏；但如果是“帮我查清线上服务为什么偶发 502 并修好它”，没人能提前写死步骤，必须交给自主 **Agent** 边查日志边试错。",
+    "example_title": "如何判断一个需求该做 Workflow 还是 Agent",
+    "example_steps": [
+      "步骤固定、容错率低、强调低成本高并发（如客服工单分类、日报汇总）→ **坚定用 Workflow**。",
+      "路径开放、需要根据工具返回动态拐弯（如 Coding Agent、深度调研报告）→ **上自主 Agent**。",
+      "工业界最强组合：**外层用 Workflow 锁主干合规流程，局部开放环节嵌一个受限子 Agent**！"
+    ],
+    "flow_nodes": [
+      {
+        "label": "分析任务确定性",
+        "detail": "步骤能否提前用流程图穷举？",
+        "tag": "判断"
+      },
+      {
+        "label": "可穷举 → Workflow",
+        "detail": "节点固定，可控高、延迟低",
+        "tag": "流水线"
+      },
+      {
+        "label": "开放探索 → Agent",
+        "detail": "自主调工具循环，设步数上限",
+        "tag": "自主"
+      }
+    ],
+    "compare": {
+      "other_term": "Prompt Chaining（提示词链）",
+      "this_point": "Agent 拥有自主循环决策权，能处理意料之外的报错并动态换招。",
+      "other_point": "Prompt Chaining 是最简单的线性 Workflow（A 输出直接喂给 B），稳定但不会自己拐弯。",
+      "takeaway": "大厂架构面试金句：**“追求可靠用 Workflow，追求上限用 Agent，生产系统通常是 Workflow 编排局部 Agent。”**"
+    },
+    "formula_decode": "记住控制旋钮：给 Agent 放权的同时必须加三道保险——`max_steps（防死循环）+ 工具白名单 + 关键写操作人工确认（HITL）`。"
+  },
+  "term-eval-golden-set": {
+    "plain_one_liner": "AI 项目的“自动化回归试卷”：每次改 Prompt、换模型或调 RAG 参数，先跑一遍看总分涨了还是跌了。",
+    "analogy_title": "软件工程里的单元测试，搬到了 AI 世界",
+    "analogy": "写普通代码没人敢改完不跑测试就直接发线上；做 AI 应用同样不能靠“我随便问了两句觉得挺聪明”拍脑袋。把真实踩过的坑攒成 **Golden Dataset（黄金评测集）**，每次改动一键跑 100 题，用分数说话！",
+    "example_title": "从零搭一套最小可用 Eval（只需半天）",
+    "example_steps": [
+      "收集 50 条真实高频提问 + 20 条曾翻车的刁钻边界题，人工标出「必须包含的关键点/必须调的工具」。",
+      "每次改完 Prompt 后脚本自动全跑一遍：先用代码检查 JSON 格式与工具名（硬断言），再用强模型做 LLM-as-a-Judge 评语义分。",
+      "看到通过率从 78% 涨到 91%、且没有旧题倒退，才放行上线！"
+    ],
+    "flow_nodes": [
+      {
+        "label": "线上坏案例回流",
+        "detail": "把用户吐槽的翻车题收进题库",
+        "tag": "Golden Set"
+      },
+      {
+        "label": "一键批量跑评测",
+        "detail": "新旧 Prompt / 模型同台打擂",
+        "tag": "Run"
+      },
+      {
+        "label": "规则 + 裁判双打分",
+        "detail": "硬格式看代码，软质量看 Judge",
+        "tag": "Score"
+      },
+      {
+        "label": "数据驱动迭代上线",
+        "detail": "告别玄学改 Prompt",
+        "tag": "Ship"
+      }
+    ],
+    "compare": {
+      "other_term": "Vibe Check（凭感觉手测）",
+      "this_point": "Eval 量化追踪每次改动，能立刻抓出“修好新问题却把老功能改崩”的隐蔽回归。",
+      "other_point": "凭感觉测 3 句极易幸存者偏差，项目一复杂就会陷入拆东墙补西墙的泥潭。",
+      "takeaway": "简历里写 AI 项目时，加上 **“搭建 120 条 Golden Eval 集，将工具调用准确率从 74% 提到 93%”**，面试官眼睛瞬间放光！"
+    },
+    "formula_decode": "Eval 三层金字塔：`底层代码硬校验（格式/耗时/费用）→ 中层参考答案对比（召回/工具命中）→ 顶层 LLM-as-a-Judge 与人工抽检`。"
+  },
+  "term-tts-stt": {
+    "plain_one_liner": "ASR/STT 把人说的话转成文字（耳朵），TTS 把大模型写的字念成自然拟真的人声（嘴巴）。",
+    "analogy_title": "给文字大模型配上一副耳朵和一副好嗓子",
+    "analogy": "语音助手背后经典是三棒接力：你对着手机说话，**ASR（如 Whisper）** 第一时间听写成文字交给 **LLM** 思考写回复，LLM 每写出一个完整句子就立刻塞给 **TTS（如 Breeze TTS 2 / CosyVoice）** 合成带情感的语音播出来。",
+    "example_title": "为什么好的语音助手几乎感觉不到停顿",
+    "example_steps": [
+      "用 **VAD（语音活动检测）** 实时判断你什么时候说完话，一停顿立刻触发识别。",
+      "LLM 开启流式输出，刚吐出第一句带逗号/句号的短句，就立刻切分送进低延迟 TTS（如 TTFA < 120ms）。",
+      "你一边听第 1 句语音，后台一边合成第 2 句，丝滑得像真人在打电话！"
+    ],
+    "flow_nodes": [
+      {
+        "label": "VAD 拾音断句",
+        "detail": "精准识别说话起止与打断",
+        "tag": "耳膜"
+      },
+      {
+        "label": "ASR / STT 转写",
+        "detail": "语音流实时转成文字",
+        "tag": "耳朵"
+      },
+      {
+        "label": "LLM 流式思考",
+        "detail": "按标点逐句吐出回复文本",
+        "tag": "大脑"
+      },
+      {
+        "label": "TTS 语音合成",
+        "detail": "OpenAI /audio/speech 输出音频",
+        "tag": "嘴巴"
+      }
+    ],
+    "compare": {
+      "other_term": "端到端原生语音模型（Omni / Realtime）",
+      "this_point": "级联方案（ASR+LLM+TTS）模块解耦、可自由换最强大脑和心仪音色（如 Breeze Blue / CosyVoice），成本可控。",
+      "other_point": "端到端模型直接吃音频吐音频，延迟极低且懂语气笑声，但费用高、定制音色与工具编排受限。",
+      "takeaway": "记住优化语音延迟的灵魂：**流式切句喂 TTS（按标点分段）+ 支持用户随时插话打断**！"
+    },
+    "formula_decode": "OpenAI 兼容 TTS 标准接口：`POST /v1/audio/speech` 传入 `{model, input, voice, response_format: 'mp3', speed}`，直接返回二进制音频流播放。"
   }
 }

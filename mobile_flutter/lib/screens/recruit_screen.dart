@@ -24,6 +24,7 @@ class RecruitScreen extends ConsumerStatefulWidget {
 
 class _RecruitScreenState extends ConsumerState<RecruitScreen> {
   String? _toastText;
+  GachaRarity? _albumRarityFilter; // null = 全部
 
   void _showToast(String msg) {
     setState(() => _toastText = msg);
@@ -64,6 +65,7 @@ class _RecruitScreenState extends ConsumerState<RecruitScreen> {
             trackId: card.trackId,
             roleTag: card.roleTag,
             freq: card.freq,
+            gachaCardId: card.id,
           )),
         );
     }
@@ -165,11 +167,36 @@ class _RecruitScreenState extends ConsumerState<RecruitScreen> {
       guides: guides,
     );
     final catalogById = {for (final c in fullCatalog) c.id: c};
-    final recentCards = gacha.recentIds
-        .map((id) => catalogById[id])
-        .whereType<GachaCardItem>()
-        .take(12)
-        .toList();
+    final recencyRank = <String, int>{
+      for (int i = 0; i < gacha.recentIds.length; i++) gacha.recentIds[i]: i,
+    };
+    final allPendingCards = <GachaCardItem>[];
+    for (final entry in gacha.pendingCounts.entries) {
+      if (entry.value <= 0) continue;
+      final item = catalogById[entry.key];
+      if (item != null) {
+        allPendingCards.add(item.copyWith(stackCount: entry.value));
+      }
+    }
+    // Sort by duplicate count DESC (more pulls = closer to front!), then most recently pulled
+    allPendingCards.sort((a, b) {
+      final byCount = b.stackCount.compareTo(a.stackCount);
+      if (byCount != 0) return byCount;
+      final ra = recencyRank[a.id] ?? 99999;
+      final rb = recencyRank[b.id] ?? 99999;
+      return ra.compareTo(rb);
+    });
+    final ssrCount =
+        allPendingCards.where((c) => c.rarity == GachaRarity.ssr).length;
+    final srCount =
+        allPendingCards.where((c) => c.rarity == GachaRarity.sr).length;
+    final rCount =
+        allPendingCards.where((c) => c.rarity == GachaRarity.r).length;
+    final visibleCards = _albumRarityFilter == null
+        ? allPendingCards
+        : allPendingCards
+            .where((c) => c.rarity == _albumRarityFilter)
+            .toList();
 
     final ssrShowcase = activeCatalog
         .where((c) => c.rarity == GachaRarity.ssr)
@@ -539,26 +566,70 @@ class _RecruitScreenState extends ConsumerState<RecruitScreen> {
 
                   const SizedBox(height: 18),
 
-                  // 4. Archive Collection Album
+                  // 4. Priority Pending Study Queue (more duplicates = further forward, clears on completion!)
                   SchaleTechHeader(
-                    code: 'ARCHIVE',
-                    title: '已招募学习档案图鉴',
-                    trailing: '$collectedCount / $totalCatalogCount · 点卡即学',
+                    code: 'QUEUE',
+                    title: '待学档案队列',
+                    trailing:
+                        '待学 ${allPendingCards.length} · 图鉴 $collectedCount/$totalCatalogCount',
                   ),
+                  if (allPendingCards.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _AlbumFilterChip(
+                            label: '全部 ${allPendingCards.length}',
+                            active: _albumRarityFilter == null,
+                            color: BaColors.brandPrimary,
+                            onTap: () =>
+                                setState(() => _albumRarityFilter = null),
+                          ),
+                          const SizedBox(width: 7),
+                          _AlbumFilterChip(
+                            label: 'SSR 粉彩 $ssrCount',
+                            active: _albumRarityFilter == GachaRarity.ssr,
+                            color: SchaleTokens.ssrPink,
+                            onTap: () => setState(
+                                () => _albumRarityFilter = GachaRarity.ssr),
+                          ),
+                          const SizedBox(width: 7),
+                          _AlbumFilterChip(
+                            label: 'SR 金 $srCount',
+                            active: _albumRarityFilter == GachaRarity.sr,
+                            color: SchaleTokens.srGold,
+                            onTap: () => setState(
+                                () => _albumRarityFilter = GachaRarity.sr),
+                          ),
+                          const SizedBox(width: 7),
+                          _AlbumFilterChip(
+                            label: 'R 蓝 $rCount',
+                            active: _albumRarityFilter == GachaRarity.r,
+                            color: SchaleTokens.rBlue,
+                            onTap: () => setState(
+                                () => _albumRarityFilter = GachaRarity.r),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 10),
 
-                  if (recentCards.isEmpty)
+                  if (allPendingCards.isEmpty)
                     BaCardShell(
                       radius: 20,
                       padding: const EdgeInsets.all(20),
                       child: Column(
                         children: [
-                          const Icon(Icons.inventory_2_outlined,
-                              size: 34, color: BaColors.brandAccent),
+                          const Icon(Icons.task_alt_rounded,
+                              size: 34, color: BaColors.correct),
                           const SizedBox(height: 8),
-                          const Text(
-                            '还没有拆封过档案信封',
-                            style: TextStyle(
+                          Text(
+                            collectedCount > 0
+                                ? '当前待学档案已全部清空！'
+                                : '还没有拆封过档案信封',
+                            style: const TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w900,
                               color: BaColors.inkPrimary,
@@ -566,7 +637,7 @@ class _RecruitScreenState extends ConsumerState<RecruitScreen> {
                           ),
                           const SizedBox(height: 4),
                           const Text(
-                            '点击上方「免费单抽」或「五连招募」，手写签字拆封你的第一张 AI 考点档案！',
+                            '点击上方「免费单抽」或「五连招募」获取学习卡；重复抽到会叠加次数自动置顶，学完即自动消卡！',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 12,
@@ -577,24 +648,93 @@ class _RecruitScreenState extends ConsumerState<RecruitScreen> {
                         ],
                       ),
                     )
-                  else
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        for (final card in recentCards)
-                          _CollectedMiniCard(
-                            card: card,
-                            onTap: () {
-                              BaHaptics.button();
-                              _deployCard(card);
-                            },
+                  else if (visibleCards.isEmpty)
+                    BaCardShell(
+                      radius: 18,
+                      padding: const EdgeInsets.all(18),
+                      child: const Center(
+                        child: Text(
+                          '当前稀有度暂未收录档案，继续招募试试吧！',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: BaColors.inkSecondary,
                           ),
-                      ],
+                        ),
+                      ),
+                    )
+                  else
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: visibleCards.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                        mainAxisExtent: 128,
+                      ),
+                      itemBuilder: (_, idx) {
+                        final card = visibleCards[idx];
+                        return _CollectedMiniCard(
+                          card: card,
+                          onTap: () {
+                            BaHaptics.button();
+                            _deployCard(card);
+                          },
+                        );
+                      },
                     ),
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AlbumFilterChip extends StatelessWidget {
+  final String label;
+  final bool active;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _AlbumFilterChip({
+    required this.label,
+    required this.active,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return BaSpringTap(
+      onTap: () {
+        BaHaptics.selection();
+        onTap();
+      },
+      scaleTo: 0.95,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5.5),
+        decoration: BoxDecoration(
+          color: active ? color : BaColors.bgSurface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: active ? color : BaColors.borderSky,
+            width: 1.2,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w800,
+            color: active ? Colors.white : BaColors.inkSecondary,
+            fontFeatures: BaColors.tabular,
           ),
         ),
       ),
@@ -664,79 +804,95 @@ class _CollectedMiniCard extends StatelessWidget {
       GachaRarity.r => (SchaleTokens.rBlue, SchaleTokens.rSoft),
     };
 
-    return LayoutBuilder(
-      builder: (context, _) {
-        final w = (MediaQuery.of(context).size.width.clamp(320.0, 640.0) - 42) / 2;
-        return SizedBox(
-          width: w,
-          child: BaSpringTap(
-            onTap: onTap,
-            scaleTo: 0.96,
-            child: BaCardShell(
-              radius: 16,
-              borderColor: main.withValues(alpha: 0.55),
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      SchaleSkewBadge(
-                        text: card.rarity.code,
-                        bg: main,
-                        fg: Colors.white,
-                        fontSize: 9.5,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          card.tag,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            color: main,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    card.title,
-                    maxLines: 2,
+    return BaSpringTap(
+      onTap: onTap,
+      scaleTo: 0.96,
+      child: BaCardShell(
+        radius: 16,
+        borderColor: main.withValues(alpha: 0.55),
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                SchaleSkewBadge(
+                  text: card.rarity.code,
+                  bg: main,
+                  fg: Colors.white,
+                  fontSize: 9.5,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    card.tag,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w900,
-                      color: BaColors.inkPrimary,
-                      height: 1.25,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: main,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                ),
+                if (card.stackCount > 1) ...[
+                  const SizedBox(width: 4),
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: soft,
+                      color: BaColors.sparkYellow,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      '点击立即学习 »',
-                      style: TextStyle(
+                      '×${card.stackCount}',
+                      style: const TextStyle(
                         fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: main,
+                        fontWeight: FontWeight.w900,
+                        fontFeatures: BaColors.tabular,
+                        color: BaColors.sparkYellowInk,
                       ),
                     ),
                   ),
                 ],
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              card.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w900,
+                color: BaColors.inkPrimary,
+                height: 1.25,
               ),
             ),
-          ),
-        );
-      },
+            const Spacer(),
+            Row(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: soft,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '去学习并消卡 »',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: main,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
