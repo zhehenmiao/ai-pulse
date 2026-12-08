@@ -166,7 +166,7 @@ object FluidCloudManager {
         }
 
         builder
-            .setSmallIcon(R.drawable.ic_schale_status)
+            .setSmallIcon(R.mipmap.ic_launcher)
             .setColor(accentHex)
             .setContentTitle(title)
             .setContentText(body)
@@ -286,7 +286,7 @@ object FluidCloudManager {
         }
 
         val notif = builder
-            .setSmallIcon(R.drawable.ic_schale_status)
+            .setSmallIcon(R.mipmap.ic_launcher)
             .setColor(Color.parseColor("#128AFA"))
             .setContentTitle(title)
             .setContentText(body)

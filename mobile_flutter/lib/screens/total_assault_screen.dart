@@ -79,8 +79,7 @@ class _TotalAssaultScreenState extends ConsumerState<TotalAssaultScreen> {
     final hpTag = hpPct >= 100 ? '99%' : '$hpPct%';
     BaHaptics.updateFluidCloud(
       title: 'Lv.${lvl.level} ${settings.senseiName} · ${_boss.name}',
-      body:
-          '${_difficulty.label} · Q${_qIndex + 1}/${_questions.length} · 连击 ${_combo}x · Boss 剩余 $hpPct%',
+      body: '${_difficulty.label} · Q${_qIndex + 1}/${_questions.length} · ${_combo}x连击 · HP $hpPct%',
       shortChip: '$lvTag $hpTag',
       subText: '总力战 · 面试战区',
       progress: dealt == 0 ? 1 : dealt,

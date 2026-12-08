@@ -404,7 +404,7 @@ class _BaFluidCloudNotifCardState extends ConsumerState<BaFluidCloudNotifCard>
     final lvTag = lvl.level < 10 ? 'Lv${lvl.level}' : 'L${lvl.level}';
     await BaHaptics.updateFluidCloud(
       title: 'Lv.${lvl.level} ${settings.senseiName} · 夏莱执勤 $doneCount/4',
-      body: '$expText · 青辉石 ${gacha.pyroxenes} · 主线 ★${campaign.totalNormalStars}/93',
+      body: '$expText · 青辉石 ${gacha.pyroxenes} · ★${campaign.totalNormalStars}/93',
       shortChip: '$lvTag $doneCount/4',
       subText: 'SCHALE 蔚蓝智档',
       progress: (doneCount * 25).clamp(10, 100),
