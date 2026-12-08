@@ -46,6 +46,32 @@ class BaCardShell extends StatelessWidget {
   }
 }
 
+/// 兼容简写：弹性按压容器（内部委托给 BaSpringTap，120Hz 顺滑回弹）
+class BaPressable extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final double scaleDown;
+  final bool haptic;
+
+  const BaPressable({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.scaleDown = 0.97,
+    this.haptic = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return BaSpringTap(
+      onTap: onTap,
+      scaleTo: scaleDown,
+      haptic: haptic,
+      child: child,
+    );
+  }
+}
+
 /// 碧蓝档案 · 通用弹性按压容器（配合 RepaintBoundary，保障真机 120fps）
 class BaSpringTap extends StatefulWidget {
   final Widget child;

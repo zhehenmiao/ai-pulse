@@ -324,7 +324,7 @@ class SettingsScreen extends ConsumerWidget {
                                   height: 22, color: BaColors.borderSubtle),
                               _CustomArtSlotRow(
                                 label: '大厅主看板图',
-                                hint: '展示在「大厅」顶部指挥看板',
+                                hint: '展示在主页全屏夏莱大厅背景',
                                 imagePath: s.customLobbyImagePath,
                                 onPick: () async {
                                   final p =
@@ -334,6 +334,21 @@ class SettingsScreen extends ConsumerWidget {
                                   }
                                 },
                                 onClear: () => ctrl.setCustomImage('lobby', null),
+                              ),
+                              const SizedBox(height: 10),
+                              _CustomArtSlotRow(
+                                label: '任务室值班壁纸',
+                                hint: '展示在「任务」作战枢纽顶部与互动气泡背景',
+                                imagePath: s.customCampaignImagePath,
+                                onPick: () async {
+                                  final p =
+                                      await BaHaptics.pickLocalImage('campaign');
+                                  if (p != null) {
+                                    await ctrl.setCustomImage('campaign', p);
+                                  }
+                                },
+                                onClear: () =>
+                                    ctrl.setCustomImage('campaign', null),
                               ),
                               const SizedBox(height: 10),
                               _CustomArtSlotRow(

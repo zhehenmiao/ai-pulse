@@ -7,6 +7,7 @@ import '../providers/glossary_guide_provider.dart';
 import '../providers/settings_provider.dart';
 import '../theme/ba_tokens.dart';
 import '../utils/ba_haptics.dart';
+import '../widgets/ba_game_chrome.dart';
 import '../widgets/ba_motion.dart';
 import '../widgets/ba_schale_ui.dart';
 import '../widgets/gacha_reveal_overlay.dart';
@@ -104,6 +105,172 @@ class _RecruitScreenState extends ConsumerState<RecruitScreen> {
     if (selectedToDeploy != null && mounted) {
       await _deployCard(selectedToDeploy);
     }
+  }
+
+  void _showPoolInspector(List<GachaCardItem> catalog, GachaPoolType pool) {
+    final ssr = catalog.where((c) => c.rarity == GachaRarity.ssr).toList();
+    final sr = catalog.where((c) => c.rarity == GachaRarity.sr).toList();
+    final r = catalog.where((c) => c.rarity == GachaRarity.r).toList();
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.68,
+        maxChildSize: 0.9,
+        minChildSize: 0.45,
+        expand: false,
+        builder: (_, ctrl) => Container(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+          decoration: const BoxDecoration(
+            color: BaColors.bgSurface,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border(top: BorderSide(color: BaColors.borderSky, width: 1.5)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: BaColors.borderSky,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const SchaleSkewBadge(
+                    text: 'DROP RATES',
+                    bg: BaColors.inkPrimary,
+                    fg: SchaleTokens.electricCyan,
+                    fontSize: 10,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${pool.label} · 共 ${catalog.length} 张档案',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: BaColors.inkPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: BaColors.bgCanvas,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: BaColors.borderSky),
+                ),
+                child: Text(
+                  '★3 SSR 粉彩档案 (${ssr.length}张)：10 抽硬保底，含 35% 蓝转粉反转演出\n'
+                  '★2 SR 金彩档案 (${sr.length}张)：高频核心面试词条与精讲微课\n'
+                  '★1 R 蔚蓝档案 (${r.length}张)：基础词条与赛道专项刷题\n'
+                  '重复抽到同一档案会叠加 ×N 并优先置顶，学完自动消除！',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.55,
+                    color: BaColors.inkSecondary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: ListView(
+                  controller: ctrl,
+                  children: [
+                    Text(
+                      'SSR 粉彩王牌列表（${ssr.length}）',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w900,
+                        color: SchaleTokens.ssrPink,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final c in ssr)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: SchaleTokens.ssrSoft,
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(
+                                color: SchaleTokens.ssrPink.withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: Text(
+                              c.title,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: BaColors.inkPrimary,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'SR 金彩高频列表（${sr.length}）',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFFB45309),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final c in sr.take(36))
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: SchaleTokens.srSoft,
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(
+                                color: SchaleTokens.srGold.withValues(alpha: 0.5),
+                              ),
+                            ),
+                            child: Text(
+                              c.title,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: BaColors.inkPrimary,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _showSupplyDialog(int needed) {
@@ -208,54 +375,96 @@ class _RecruitScreenState extends ConsumerState<RecruitScreen> {
     final hasCustomArt = !settings.pureTerminalMode &&
         hasValidCustomImage(settings.customGachaImagePath);
 
+    final summary = app.summary;
+
     return Scaffold(
       backgroundColor: BaColors.bgCanvas,
       body: BaFacetedSkyBackground(
         animated: settings.animatedSky && !settings.reducedMotion,
-        child: SafeArea(
-          bottom: false,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 30),
-                children: [
-                  // 1. Top Schale Recruitment HUD Bar
-                  Row(
+        child: Column(
+          children: [
+            BaGameTopBar(
+              title: '招募',
+              onHelp: () => _showPoolInspector(activeCatalog, gacha.selectedPool),
+              energyDone: summary?.dailyGoalDone ?? 0,
+              energyTarget: summary?.dailyGoalTarget ?? 3,
+            ),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 30),
                     children: [
-                      const SchaleSkewBadge(
-                        text: 'RECRUIT // 招募',
-                        bg: BaColors.inkPrimary,
-                        fg: SchaleTokens.electricCyan,
-                      ),
-                      const Spacer(),
-                      if (gacha.canClaimDailyCheckIn) ...[
-                        BaSpringTap(
-                          onTap: () async {
-                            final r = await ref
-                                .read(gachaProvider.notifier)
-                                .claimDailyCheckIn();
-                            if (r > 0) {
-                              BaHaptics.celebrate();
-                              _showToast('每日报到成功！获得 +$r 青辉石');
-                            }
-                          },
-                          scaleTo: 0.94,
-                          child: const SchaleSkewBadge(
-                            text: '签到 +240',
-                            icon: Icons.card_giftcard_rounded,
-                            bg: BaColors.sparkYellow,
-                            fg: BaColors.sparkYellowInk,
+                      // 1. Fig 4 Top Strip: Daily Check-In + Pool Inspector Quick Row
+                      Row(
+                        children: [
+                          const SchaleSkewBadge(
+                            text: 'PICK UP // 特选招募',
+                            bg: BaColors.inkPrimary,
+                            fg: SchaleTokens.electricCyan,
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      SchalePyroxenePill(
-                        amount: gacha.pyroxenes,
-                        onTap: () => _showSupplyDialog(GachaController.multiCost),
+                          const Spacer(),
+                          if (gacha.canClaimDailyCheckIn) ...[
+                            BaSpringTap(
+                              onTap: () async {
+                                final r = await ref
+                                    .read(gachaProvider.notifier)
+                                    .claimDailyCheckIn();
+                                if (r > 0) {
+                                  BaHaptics.celebrate();
+                                  _showToast('每日报到成功！获得 +$r 青辉石');
+                                }
+                              },
+                              scaleTo: 0.94,
+                              child: const SchaleSkewBadge(
+                                text: '签到 +240',
+                                icon: Icons.card_giftcard_rounded,
+                                bg: BaColors.sparkYellow,
+                                fg: BaColors.sparkYellowInk,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          BaSpringTap(
+                            onTap: () => _showPoolInspector(
+                              activeCatalog,
+                              gacha.selectedPool,
+                            ),
+                            scaleTo: 0.94,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: BaColors.borderSky),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.search_rounded,
+                                    size: 15,
+                                    color: BaColors.inkPrimary,
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    '概率/卡池',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: BaColors.inkPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
 
                   if (_toastText != null) ...[
                     const SizedBox(height: 10),
@@ -691,6 +900,8 @@ class _RecruitScreenState extends ConsumerState<RecruitScreen> {
             ),
           ),
         ),
+          ],
+        ),
       ),
     );
   }
@@ -755,35 +966,76 @@ class _PoolTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final (g1, g2, tag) = switch (pool) {
+      GachaPoolType.mixed => (
+          const Color(0xFFFF7DB4),
+          const Color(0xFFFF589A),
+          '★3 综合特选',
+        ),
+      GachaPoolType.glossary => (
+          const Color(0xFF42C3FF),
+          const Color(0xFF128AFA),
+          '★3 交互词典',
+        ),
+      GachaPoolType.quiz => (
+          const Color(0xFF8B7BFF),
+          const Color(0xFF5B45E0),
+          '★3 面试刷题',
+        ),
+    };
+
     return BaSpringTap(
       onTap: onTap,
       scaleTo: 0.96,
-      child: SchaleSkewBox(
-        color: active ? BaColors.brandPrimary : BaColors.bgSurface,
-        borderColor: active ? BaColors.brandPrimaryDepth : BaColors.borderSky,
-        borderWidth: 1.4,
-        radius: 10,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-        shadows: active
-            ? [
-                BoxShadow(
-                  color: BaColors.brandPrimary.withValues(alpha: 0.24),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : null,
-        child: Center(
-          child: Text(
-            pool.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w900,
-              color: active ? Colors.white : BaColors.inkPrimary,
-            ),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 170),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: active ? [g1, g2] : [Colors.white, const Color(0xFFF3F9FF)],
           ),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: active ? const Color(0xFFFFE047) : BaColors.borderSky,
+            width: active ? 2.0 : 1.1,
+          ),
+          boxShadow: active
+              ? [
+                  BoxShadow(
+                    color: g2.withValues(alpha: 0.34),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              tag,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w900,
+                color: active ? const Color(0xFFFFF3B0) : g2,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              pool.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w900,
+                color: active ? Colors.white : BaColors.inkPrimary,
+              ),
+            ),
+          ],
         ),
       ),
     );

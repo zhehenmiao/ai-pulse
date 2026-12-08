@@ -24,7 +24,9 @@ class AppSettings {
 
   // 4. 夏莱大厅视觉 & 本地相册立绘插槽
   final bool pureTerminalMode;
+  final String senseiName;
   final String? customLobbyImagePath;
+  final String? customCampaignImagePath;
   final String? customGachaImagePath;
   final String? customAvatarImagePath;
 
@@ -41,7 +43,9 @@ class AppSettings {
     this.defaultPersona = TutorPersona.tutor,
     this.autoNextOnCorrect = false,
     this.pureTerminalMode = false,
+    this.senseiName = 'Sensei',
     this.customLobbyImagePath,
+    this.customCampaignImagePath,
     this.customGachaImagePath,
     this.customAvatarImagePath,
   });
@@ -61,8 +65,11 @@ class AppSettings {
     TutorPersona? defaultPersona,
     bool? autoNextOnCorrect,
     bool? pureTerminalMode,
+    String? senseiName,
     String? customLobbyImagePath,
     bool clearCustomLobby = false,
+    String? customCampaignImagePath,
+    bool clearCustomCampaign = false,
     String? customGachaImagePath,
     bool clearCustomGacha = false,
     String? customAvatarImagePath,
@@ -81,9 +88,13 @@ class AppSettings {
         defaultPersona: defaultPersona ?? this.defaultPersona,
         autoNextOnCorrect: autoNextOnCorrect ?? this.autoNextOnCorrect,
         pureTerminalMode: pureTerminalMode ?? this.pureTerminalMode,
+        senseiName: senseiName ?? this.senseiName,
         customLobbyImagePath: clearCustomLobby
             ? null
             : (customLobbyImagePath ?? this.customLobbyImagePath),
+        customCampaignImagePath: clearCustomCampaign
+            ? null
+            : (customCampaignImagePath ?? this.customCampaignImagePath),
         customGachaImagePath: clearCustomGacha
             ? null
             : (customGachaImagePath ?? this.customGachaImagePath),
@@ -105,7 +116,9 @@ class AppSettings {
         'defaultPersona': defaultPersona.name,
         'autoNextOnCorrect': autoNextOnCorrect,
         'pureTerminalMode': pureTerminalMode,
+        'senseiName': senseiName,
         'customLobbyImagePath': customLobbyImagePath,
+        'customCampaignImagePath': customCampaignImagePath,
         'customGachaImagePath': customGachaImagePath,
         'customAvatarImagePath': customAvatarImagePath,
       };
@@ -113,6 +126,7 @@ class AppSettings {
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     final rawCount = (json['sprintCount'] as num?)?.toInt() ?? 8;
     final safeCount = (rawCount == 5 || rawCount == 8 || rawCount == 12) ? rawCount : 8;
+    final rawName = (json['senseiName'] as String?)?.trim();
     return AppSettings(
       hapticIntensity: HapticIntensity.fromKey(json['hapticIntensity'] as String?),
       hapticButtons: json['hapticButtons'] as bool? ?? true,
@@ -128,7 +142,9 @@ class AppSettings {
           : TutorPersona.tutor,
       autoNextOnCorrect: json['autoNextOnCorrect'] as bool? ?? false,
       pureTerminalMode: json['pureTerminalMode'] as bool? ?? false,
+      senseiName: (rawName == null || rawName.isEmpty) ? 'Sensei' : rawName,
       customLobbyImagePath: json['customLobbyImagePath'] as String?,
+      customCampaignImagePath: json['customCampaignImagePath'] as String?,
       customGachaImagePath: json['customGachaImagePath'] as String?,
       customAvatarImagePath: json['customAvatarImagePath'] as String?,
     );
@@ -237,11 +253,21 @@ class SettingsController extends StateNotifier<AppSettings> {
     BaHaptics.selection();
   }
 
+  Future<void> setSenseiName(String value) async {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return;
+    await _commit(state.copyWith(senseiName: trimmed));
+    BaHaptics.selection();
+  }
+
   Future<void> setCustomImage(String slot, String? path) async {
     final next = switch (slot) {
       'lobby' => path == null
           ? state.copyWith(clearCustomLobby: true)
           : state.copyWith(customLobbyImagePath: path, pureTerminalMode: false),
+      'campaign' => path == null
+          ? state.copyWith(clearCustomCampaign: true)
+          : state.copyWith(customCampaignImagePath: path, pureTerminalMode: false),
       'gacha' => path == null
           ? state.copyWith(clearCustomGacha: true)
           : state.copyWith(customGachaImagePath: path, pureTerminalMode: false),
@@ -258,6 +284,7 @@ class SettingsController extends StateNotifier<AppSettings> {
     await _commit(
       state.copyWith(
         clearCustomLobby: true,
+        clearCustomCampaign: true,
         clearCustomGacha: true,
         clearCustomAvatar: true,
       ),
