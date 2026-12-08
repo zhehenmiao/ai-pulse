@@ -1,0 +1,67 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle soft halo aura behind main emblem -->
+    <path
+        android:fillColor="#1EFFFFFF"
+        android:pathData="M54,23 A31,31 0 1,1 53.99,23 Z" />
+
+    <!-- Tilted Schale double halo rings (all within 66dp adaptive safe zone) -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-14">
+        <!-- Outer crisp white halo ring -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3.6"
+            android:pathData="M54,27.5 A26.5,26.5 0 1,1 53.99,27.5 Z" />
+        <!-- Inner glowing cyan-white secondary halo -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#B8F2FF"
+            android:strokeWidth="2.1"
+            android:pathData="M54,35 A19,19 0 1,1 53.99,35 Z" />
+        <!-- Iconic BA pink highlight arc on top-right quadrant -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FF86C1"
+            android:strokeWidth="3.8"
+            android:strokeLineCap="round"
+            android:pathData="M68,31.5 A26.5,26.5 0 0,1 80.2,48" />
+        <!-- 4 tactical crosshair ticks -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="2.4"
+            android:strokeLineCap="round"
+            android:pathData="M54,21.5 L54,27.5 M54,80.5 L54,86.5 M21.5,54 L27.5,54 M80.5,54 L86.5,54" />
+    </group>
+
+    <!-- Center radiant 4-point Schale Star -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,38.5 L57.8,50.2 L69.5,54 L57.8,57.8 L54,69.5 L50.2,57.8 L38.5,54 L50.2,50.2 Z" />
+    <!-- Inner sky crystal diamond -->
+    <path
+        android:fillColor="#49DEFF"
+        android:pathData="M54,49.5 L58.5,54 L54,58.5 L49.5,54 Z" />
+
+    <!-- Bottom-right skewed micro AI badge inside safe zone -->
+    <path
+        android:fillColor="#0F2547"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.4"
+        android:pathData="M61.5,67 L79.5,67 L77.2,78.5 L59.2,78.5 Z" />
+    <!-- Crisp geometric 'A' + 'I' strokes in electric cyan -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#49DEFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M63.8,76 L66.7,69.6 L69.4,76 M64.9,74 L68.3,74 M73.5,69.8 L73.5,76" />
+</vector>

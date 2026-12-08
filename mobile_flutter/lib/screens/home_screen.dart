@@ -54,7 +54,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       title: 'Lv.${levelInfo.level} ${settings.senseiName} · 夏莱执勤 $doneCount/$totalCount',
       body: '$expLabel · 青辉石 $pyroxenes · 主线词条 ★$stars/93',
       shortChip: '$lvTag $doneCount/$totalCount',
-      subText: 'SCHALE 智阶',
+      subText: 'SCHALE 蔚蓝智档',
       progress: (doneCount * 25).clamp(5, 100),
       maxProgress: 100,
       accentHex: '#128AFA',

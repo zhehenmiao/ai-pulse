@@ -21,6 +21,7 @@ class BaSfxSettingsCard extends ConsumerWidget {
     ('wrong', '答错'),
     ('gacha_ssr', 'SSR 粉光'),
     ('celebrate', '三星/升级'),
+    ('boot', '开屏接入'),
   ];
 
   static const _customSlots = [
@@ -405,7 +406,7 @@ class _BaFluidCloudNotifCardState extends ConsumerState<BaFluidCloudNotifCard>
       title: 'Lv.${lvl.level} ${settings.senseiName} · 夏莱执勤 $doneCount/4',
       body: '$expText · 青辉石 ${gacha.pyroxenes} · 主线 ★${campaign.totalNormalStars}/93',
       shortChip: '$lvTag $doneCount/4',
-      subText: 'SCHALE 智阶',
+      subText: 'SCHALE 蔚蓝智档',
       progress: (doneCount * 25).clamp(10, 100),
       maxProgress: 100,
       accentHex: '#128AFA',

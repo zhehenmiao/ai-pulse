@@ -29,6 +29,7 @@ class BaSoundEngine(private val context: Context) {
             "wrong",
             "gacha_ssr",
             "celebrate",
+            "boot",
         )
     }
 
@@ -85,6 +86,7 @@ class BaSoundEngine(private val context: Context) {
         writeIfMissing(File(dir, "wrong.wav")) { synthSoftWrong() }
         writeIfMissing(File(dir, "gacha_ssr.wav")) { synthGachaSsr() }
         writeIfMissing(File(dir, "celebrate.wav")) { synthCelebrateChord() }
+        writeIfMissing(File(dir, "boot.wav")) { synthShittimBoot() }
     }
 
     private fun writeIfMissing(file: File, generator: () -> ShortArray) {
@@ -245,6 +247,12 @@ class BaSoundEngine(private val context: Context) {
         // Triumphant victory fanfare G5 -> C6 -> E6 -> G6 -> C7
         val notes = doubleArrayOf(783.99, 1046.50, 1318.51, 1567.98, 2093.00)
         return synthArpeggio(notes, stepSec = 0.068, noteDurSec = 0.28, amp = 19000.0)
+    }
+
+    private fun synthShittimBoot(): ShortArray {
+        // Airy luminous Shittim Chest login crystal chime (E6 -> B6 -> E7)
+        val notes = doubleArrayOf(1318.51, 1975.53, 2637.02)
+        return synthArpeggio(notes, stepSec = 0.072, noteDurSec = 0.30, amp = 14500.0)
     }
 
     private fun synthArpeggio(

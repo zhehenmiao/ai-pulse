@@ -15,6 +15,7 @@ class AppSettings {
   final bool reducedMotion;
   final bool lock120Hz;
   final bool animatedSky;
+  final bool showIntroAnimation;
   final FontScalePreset fontScale;
 
   // 3. 刷题与学习偏好
@@ -53,6 +54,7 @@ class AppSettings {
     this.reducedMotion = false,
     this.lock120Hz = true,
     this.animatedSky = true,
+    this.showIntroAnimation = true,
     this.fontScale = FontScalePreset.standard,
     this.sprintCount = 8,
     this.defaultPersona = TutorPersona.tutor,
@@ -86,6 +88,7 @@ class AppSettings {
     bool? reducedMotion,
     bool? lock120Hz,
     bool? animatedSky,
+    bool? showIntroAnimation,
     FontScalePreset? fontScale,
     int? sprintCount,
     TutorPersona? defaultPersona,
@@ -120,6 +123,7 @@ class AppSettings {
         reducedMotion: reducedMotion ?? this.reducedMotion,
         lock120Hz: lock120Hz ?? this.lock120Hz,
         animatedSky: animatedSky ?? this.animatedSky,
+        showIntroAnimation: showIntroAnimation ?? this.showIntroAnimation,
         fontScale: fontScale ?? this.fontScale,
         sprintCount: sprintCount ?? this.sprintCount,
         defaultPersona: defaultPersona ?? this.defaultPersona,
@@ -162,6 +166,7 @@ class AppSettings {
         'reducedMotion': reducedMotion,
         'lock120Hz': lock120Hz,
         'animatedSky': animatedSky,
+        'showIntroAnimation': showIntroAnimation,
         'fontScale': fontScale.key,
         'sprintCount': sprintCount,
         'defaultPersona': defaultPersona.name,
@@ -203,6 +208,7 @@ class AppSettings {
       reducedMotion: json['reducedMotion'] as bool? ?? false,
       lock120Hz: json['lock120Hz'] as bool? ?? true,
       animatedSky: json['animatedSky'] as bool? ?? true,
+      showIntroAnimation: json['showIntroAnimation'] as bool? ?? true,
       fontScale: FontScalePreset.fromKey(json['fontScale'] as String?),
       sprintCount: safeCount,
       defaultPersona: json['defaultPersona'] == 'interviewer'
@@ -305,6 +311,11 @@ class SettingsController extends StateNotifier<AppSettings> {
 
   Future<void> setAnimatedSky(bool value) async {
     await _commit(state.copyWith(animatedSky: value));
+    BaHaptics.selection();
+  }
+
+  Future<void> setShowIntroAnimation(bool value) async {
+    await _commit(state.copyWith(showIntroAnimation: value));
     BaHaptics.selection();
   }
 

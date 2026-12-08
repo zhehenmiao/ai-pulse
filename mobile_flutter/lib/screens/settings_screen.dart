@@ -212,6 +212,13 @@ class SettingsScreen extends ConsumerWidget {
                                 value: s.animatedSky,
                                 onChanged: (v) => ctrl.setAnimatedSky(v),
                               ),
+                              const SizedBox(height: 14),
+                              _ToggleRow(
+                                title: '「什亭之匣接入」120Hz 开屏动画',
+                                subtitle: '冷启动播放 1.3 秒夏莱光环接入演出（点屏幕可随时秒跳）',
+                                value: s.showIntroAnimation,
+                                onChanged: (v) => ctrl.setShowIntroAnimation(v),
+                              ),
                               const Divider(height: 24, color: BaColors.borderSubtle),
                               const _FieldLabel('阅读字号（微课 / 题干 / 词典）'),
                               const SizedBox(height: 8),

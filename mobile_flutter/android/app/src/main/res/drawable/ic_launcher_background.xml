@@ -1,0 +1,39 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Luminous Kivotos sky-blue to electric-cyan diagonal gradient -->
+    <path android:pathData="M0,0 L108,0 L108,108 L0,108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="12"
+                android:startY="6"
+                android:endX="98"
+                android:endY="102"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#49DEFF" />
+                <item android:offset="0.52" android:color="#128AFA" />
+                <item android:offset="1.0" android:color="#0B5ED7" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Diagonal Schale light beam -->
+    <path
+        android:fillColor="#24FFFFFF"
+        android:pathData="M56,0 L94,0 L54,108 L16,108 Z" />
+    <path
+        android:fillColor="#16FFFFFF"
+        android:pathData="M10,0 L28,0 L0,76 L0,28 Z" />
+    <!-- Subtle top-right pink SSR shimmer glow -->
+    <path
+        android:fillColor="#28FF75B5"
+        android:pathData="M78,0 L108,0 L108,42 L64,42 Z" />
+    <!-- Subtle blueprint tactical grid -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#14FFFFFF"
+        android:strokeWidth="0.7"
+        android:pathData="M0,27 L108,27 M0,54 L108,54 M0,81 L108,81 M27,0 L27,108 M54,0 L54,108 M81,0 L81,108" />
+</vector>
