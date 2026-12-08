@@ -321,7 +321,7 @@ class _CampaignHubScreenState extends ConsumerState<CampaignHubScreen> {
                                 Navigator.of(context).push(
                                   baPageRoute(
                                     const BaGameSubScreen(
-                                      title: '悬赏通缉 · 刷题与错题本',
+                                      title: '悬赏通缉',
                                       child: PracticeScreen(),
                                     ),
                                   ),
@@ -403,7 +403,7 @@ class _CampaignHubScreenState extends ConsumerState<CampaignHubScreen> {
                                     Navigator.of(context).push(
                                       baPageRoute(
                                         const BaGameSubScreen(
-                                          title: '综合战术考试 · 岗位模考',
+                                          title: '综合战术考试',
                                           child: PracticeScreen(),
                                         ),
                                       ),

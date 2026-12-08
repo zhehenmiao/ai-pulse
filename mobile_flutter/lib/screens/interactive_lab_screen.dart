@@ -30,7 +30,7 @@ class InteractiveLabScreen extends ConsumerWidget {
         child: Column(
           children: [
             BaGameTopBar(
-              title: '学园交流会 · 交互实验室',
+              title: '学园交流会',
               energyDone: summary?.dailyGoalDone ?? 0,
               energyTarget: summary?.dailyGoalTarget ?? 3,
             ),

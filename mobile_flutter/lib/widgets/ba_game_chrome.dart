@@ -279,8 +279,8 @@ class BaGameTopBar extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Flexible(
+                const SizedBox(width: 8),
+                Expanded(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -290,7 +290,7 @@ class BaGameTopBar extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 16.5,
+                            fontSize: 16,
                             fontWeight: FontWeight.w900,
                             color: ink,
                             letterSpacing: -0.2,
@@ -328,7 +328,7 @@ class BaGameTopBar extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 6),
                 if (showEnergy) ...[
                   _MiniResourceChip(
                     icon: Icons.bolt_rounded,
@@ -336,7 +336,7 @@ class BaGameTopBar extends ConsumerWidget {
                     label: '$liveDailyDone/$liveDailyTarget',
                     darkMode: darkMode,
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 5),
                 ],
                 _MiniResourceChip(
                   icon: Icons.diamond_rounded,
@@ -344,31 +344,31 @@ class BaGameTopBar extends ConsumerWidget {
                   label: '${gacha.pyroxenes}',
                   darkMode: darkMode,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 5),
                 BaPressable(
                   onTap: () {
                     BaHaptics.selection();
                     Navigator.of(context).push(
                       baPageRoute(
                         const BaGameSubScreen(
-                          title: '老师档案与设置',
+                          title: '老师档案',
                           child: ProfileScreen(),
                         ),
                       ),
                     );
                   },
                   child: Container(
-                    width: 32,
-                    height: 32,
+                    width: 30,
+                    height: 30,
                     decoration: BoxDecoration(
                       color: darkMode
                           ? Colors.white.withValues(alpha: 0.08)
                           : BaColors.bgCanvas,
-                      borderRadius: BorderRadius.circular(9),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Icon(
                       Icons.settings_rounded,
-                      size: 17,
+                      size: 16.5,
                       color: darkMode ? Colors.white70 : BaColors.inkPrimary,
                     ),
                   ),
@@ -384,17 +384,17 @@ class BaGameTopBar extends ConsumerWidget {
                     }
                   },
                   child: Container(
-                    width: 32,
-                    height: 32,
+                    width: 30,
+                    height: 30,
                     decoration: BoxDecoration(
                       color: darkMode
                           ? Colors.white.withValues(alpha: 0.08)
                           : BaColors.bgCanvas,
-                      borderRadius: BorderRadius.circular(9),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Icon(
                       Icons.home_rounded,
-                      size: 18,
+                      size: 17.5,
                       color: darkMode ? Colors.white70 : BaColors.inkPrimary,
                     ),
                   ),
@@ -424,7 +424,7 @@ class _MiniResourceChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
       decoration: BoxDecoration(
         color: darkMode
             ? Colors.white.withValues(alpha: 0.1)

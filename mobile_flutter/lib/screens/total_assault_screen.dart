@@ -363,7 +363,7 @@ class _TotalAssaultScreenState extends ConsumerState<TotalAssaultScreen> {
           Column(
             children: [
               BaGameTopBar(
-                title: '总力战 · 面试 Boss 战',
+                title: '总力战',
                 darkMode: true,
                 energyDone: summary?.dailyGoalDone ?? 0,
                 energyTarget: summary?.dailyGoalTarget ?? 3,
@@ -420,7 +420,7 @@ class _TotalAssaultScreenState extends ConsumerState<TotalAssaultScreen> {
               const SizedBox(width: 10),
               const Expanded(
                 child: Text(
-                  '大厂真实面试题库 · 限时破盾击杀 Boss 拿白金杯',
+                  '大厂面试真题 · 限时破盾冲白金',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

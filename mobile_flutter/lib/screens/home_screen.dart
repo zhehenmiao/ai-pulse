@@ -964,7 +964,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       Navigator.of(context).push(
                                         baPageRoute(
                                           const BaGameSubScreen(
-                                            title: 'AI 词典图鉴 · 100 词',
+                                            title: '词典图鉴',
                                             child: GlossaryScreen(),
                                           ),
                                         ),
@@ -994,7 +994,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       Navigator.of(context).push(
                                         baPageRoute(
                                           const BaGameSubScreen(
-                                            title: '大厂面试刷题库',
+                                            title: '面试刷题库',
                                             child: PracticeScreen(),
                                           ),
                                         ),
@@ -1010,7 +1010,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       Navigator.of(context).push(
                                         baPageRoute(
                                           const BaGameSubScreen(
-                                            title: '老师档案与设置',
+                                            title: '老师档案',
                                             child: ProfileScreen(),
                                           ),
                                         ),

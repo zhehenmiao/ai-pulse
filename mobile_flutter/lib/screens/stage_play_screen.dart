@@ -270,7 +270,7 @@ class _StagePlayScreenState extends ConsumerState<StagePlayScreen> {
           children: [
             BaGameTopBar(
               title:
-                  '${widget.stage.id} ${widget.hard ? "HARD 挑战" : "词条关卡"}',
+                  '${widget.stage.id} ${widget.hard ? "HARD" : "关卡"}',
               energyDone: summary?.dailyGoalDone ?? 0,
               energyTarget: summary?.dailyGoalTarget ?? 3,
             ),

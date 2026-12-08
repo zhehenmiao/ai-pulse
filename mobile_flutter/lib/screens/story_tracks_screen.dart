@@ -36,7 +36,7 @@ class _StoryTracksScreenState extends ConsumerState<StoryTracksScreen> {
         child: Column(
           children: [
             BaGameTopBar(
-              title: '剧情 · 系统精讲课',
+              title: '剧情课程',
               energyDone: summary?.dailyGoalDone ?? 0,
               energyTarget: summary?.dailyGoalTarget ?? 3,
             ),
