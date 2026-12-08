@@ -400,11 +400,12 @@ class _BaFluidCloudNotifCardState extends ConsumerState<BaFluidCloudNotifCard>
     final expText = lvl.isMax
         ? 'MAX'
         : 'EXP ${lvl.currentLevelXp}/${lvl.xpNeededForNext}';
+    final lvTag = lvl.level < 10 ? 'Lv${lvl.level}' : 'L${lvl.level}';
     await BaHaptics.updateFluidCloud(
       title: 'Lv.${lvl.level} ${settings.senseiName} · 夏莱执勤 $doneCount/4',
       body: '$expText · 青辉石 ${gacha.pyroxenes} · 主线 ★${campaign.totalNormalStars}/93',
-      shortChip: 'Lv.${lvl.level} $doneCount/4',
-      subText: 'SCHALE // Lv.${lvl.level}',
+      shortChip: '$lvTag $doneCount/4',
+      subText: 'SCHALE 智阶',
       progress: (doneCount * 25).clamp(10, 100),
       maxProgress: 100,
       accentHex: '#128AFA',

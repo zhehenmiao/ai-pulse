@@ -44,6 +44,8 @@ class BaSoundEngine(private val context: Context) {
 
     private val soundIds = mutableMapOf<String, Int>()
     private val loadedIds = mutableSetOf<Int>()
+    private var lastUiPlayTimeMs: Long = 0L
+    private var lastUiStreamId: Int = 0
     @Volatile var enabled: Boolean = true
     @Volatile var volume: Float = 0.75f
 
@@ -131,8 +133,28 @@ class BaSoundEngine(private val context: Context) {
         val id = soundIds[key] ?: return
         val ready = synchronized(loadedIds) { loadedIds.contains(id) }
         if (!ready) return
-        val v = volume.coerceIn(0f, 1f)
-        soundPool.play(id, v, v, 1, 0, 1.0f)
+
+        val now = android.os.SystemClock.elapsedRealtime()
+        val isUiTap = key == "click" || key == "select" || key == "page"
+        synchronized(this) {
+            if (isUiTap) {
+                // 75ms debounce eliminates double-fire when wrapper + onTap both trigger haptics
+                if (now - lastUiPlayTimeMs < 75L) return
+                lastUiPlayTimeMs = now
+            } else {
+                // Higher-priority feedback (correct/wrong/gacha_ssr/celebrate) cleanly replaces any overlapping tap click
+                if (lastUiStreamId != 0 && now - lastUiPlayTimeMs < 110L) {
+                    try {
+                        soundPool.stop(lastUiStreamId)
+                    } catch (_: Throwable) {}
+                }
+            }
+            val v = volume.coerceIn(0f, 1f)
+            val stream = soundPool.play(id, v, v, if (isUiTap) 1 else 2, 0, 1.0f)
+            if (isUiTap) {
+                lastUiStreamId = stream
+            }
+        }
     }
 
     fun release() {

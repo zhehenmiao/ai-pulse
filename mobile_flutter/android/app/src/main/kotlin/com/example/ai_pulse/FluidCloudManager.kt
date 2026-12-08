@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -165,7 +166,8 @@ object FluidCloudManager {
         }
 
         builder
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_schale_status)
+            .setColor(accentHex)
             .setContentTitle(title)
             .setContentText(body)
             .setSubText(subText)
@@ -174,6 +176,9 @@ object FluidCloudManager {
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .addAction(
+                Notification.Action.Builder(null, "继续学习", contentPi).build()
+            )
             .addAction(
                 Notification.Action.Builder(null, "结束胶囊", stopPi).build()
             )
@@ -192,22 +197,39 @@ object FluidCloudManager {
 
         if (Build.VERSION.SDK_INT >= 36) {
             // Official Android 16/17 Live Updates API (natively rendered by ColorOS 16/17 流体云!)
-            val completedSeg = safeProg.coerceAtLeast(1)
-            val remainingSeg = (safeMax - safeProg).coerceAtLeast(0)
-            val segments = mutableListOf<Notification.ProgressStyle.Segment>()
-            segments.add(
-                Notification.ProgressStyle.Segment(completedSeg).setColor(accentHex)
-            )
-            if (remainingSeg > 0) {
-                segments.add(
-                    Notification.ProgressStyle.Segment(remainingSeg)
-                        .setColor(Color.parseColor("#CBD5E1"))
+            // Blue Archive multi-tier segmented bar + 4 milestone checkpoints + custom Schale Star tracker!
+            val isRaid = accentHex == Color.parseColor("#FF3B6B")
+            val q = (safeMax / 4).coerceAtLeast(1)
+            val rem = (safeMax - q * 3).coerceAtLeast(1)
+            val segments = if (isRaid) {
+                listOf(
+                    Notification.ProgressStyle.Segment(q).setColor(Color.parseColor("#00C2FF")),
+                    Notification.ProgressStyle.Segment(q).setColor(Color.parseColor("#FFB82E")),
+                    Notification.ProgressStyle.Segment(q).setColor(Color.parseColor("#FF6FAE")),
+                    Notification.ProgressStyle.Segment(rem).setColor(Color.parseColor("#FF3B6B")),
+                )
+            } else {
+                listOf(
+                    Notification.ProgressStyle.Segment(q).setColor(Color.parseColor("#38BDF8")),
+                    Notification.ProgressStyle.Segment(q).setColor(Color.parseColor("#128AFA")),
+                    Notification.ProgressStyle.Segment(q).setColor(Color.parseColor("#FF6FAE")),
+                    Notification.ProgressStyle.Segment(rem).setColor(Color.parseColor("#FFD84D")),
                 )
             }
+            val points = listOf(
+                Notification.ProgressStyle.Point(q).setColor(Color.parseColor("#38BDF8")),
+                Notification.ProgressStyle.Point(q * 2).setColor(Color.parseColor("#128AFA")),
+                Notification.ProgressStyle.Point(q * 3).setColor(Color.parseColor("#FF6FAE")),
+            )
+
             val progressStyle = Notification.ProgressStyle()
                 .setStyledByProgress(true)
                 .setProgressSegments(segments)
+                .setProgressPoints(points)
                 .setProgress(safeProg)
+                .setProgressTrackerIcon(
+                    Icon.createWithResource(context, R.drawable.ic_schale_tracker)
+                )
 
             builder.setStyle(progressStyle)
             builder.setShortCriticalText(safeChip)
@@ -264,7 +286,8 @@ object FluidCloudManager {
         }
 
         val notif = builder
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_schale_status)
+            .setColor(Color.parseColor("#128AFA"))
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))

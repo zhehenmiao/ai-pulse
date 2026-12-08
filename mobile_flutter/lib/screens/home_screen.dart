@@ -49,11 +49,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final expLabel = levelInfo.isMax
         ? 'MAX'
         : 'EXP ${levelInfo.currentLevelXp}/${levelInfo.xpNeededForNext}';
+    final lvTag = levelInfo.level < 10 ? 'Lv${levelInfo.level}' : 'L${levelInfo.level}';
     BaHaptics.updateFluidCloud(
       title: 'Lv.${levelInfo.level} ${settings.senseiName} · 夏莱执勤 $doneCount/$totalCount',
       body: '$expLabel · 青辉石 $pyroxenes · 主线词条 ★$stars/93',
-      shortChip: 'Lv.${levelInfo.level} $doneCount/$totalCount',
-      subText: 'SCHALE // Lv.${levelInfo.level}',
+      shortChip: '$lvTag $doneCount/$totalCount',
+      subText: 'SCHALE 智阶',
       progress: (doneCount * 25).clamp(5, 100),
       maxProgress: 100,
       accentHex: '#128AFA',

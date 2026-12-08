@@ -75,12 +75,14 @@ class _TotalAssaultScreenState extends ConsumerState<TotalAssaultScreen> {
     final lvl = SenseiLevelInfo.fromXp((app.summary?.user.xp ?? 0) + campaign.bonusXp);
     final hpPct = _bossMaxHp > 0 ? ((_bossHp * 100) / _bossMaxHp).round() : 0;
     final dealt = (_bossMaxHp - _bossHp).clamp(0, _bossMaxHp);
+    final lvTag = lvl.level < 10 ? 'Lv${lvl.level}' : 'L${lvl.level}';
+    final hpTag = hpPct >= 100 ? '99%' : '$hpPct%';
     BaHaptics.updateFluidCloud(
       title: 'Lv.${lvl.level} ${settings.senseiName} · ${_boss.name}',
       body:
           '${_difficulty.label} · Q${_qIndex + 1}/${_questions.length} · 连击 ${_combo}x · Boss 剩余 $hpPct%',
-      shortChip: 'Lv.${lvl.level} $hpPct%',
-      subText: '总力战 // Lv.${lvl.level}',
+      shortChip: '$lvTag $hpTag',
+      subText: '总力战 · 面试战区',
       progress: dealt == 0 ? 1 : dealt,
       maxProgress: math.max(1, _bossMaxHp),
       accentHex: '#FF3B6B',
