@@ -532,7 +532,6 @@ class _SkewHeroTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white, width: 2),
           boxShadow: [
             BoxShadow(
               color: gradient.last.withValues(alpha: 0.22),
@@ -541,74 +540,80 @@ class _SkewHeroTile extends StatelessWidget {
             ),
           ],
         ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: gradient,
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white, width: 2),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(15),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: gradient,
+                    ),
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        right: -6,
+                        bottom: -8,
+                        child: Icon(
+                          icon,
+                          size: 62,
+                          color: Colors.white.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      Positioned(
+                        top: 8,
+                        left: 10,
+                        child: SchaleSkewBadge(
+                          text: badgeText,
+                          bg: Colors.black.withValues(alpha: 0.28),
+                          fg: Colors.white,
+                          fontSize: 9.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Stack(
+              ),
+              Container(
+                color: Colors.white,
+                padding: const EdgeInsets.fromLTRB(11, 7, 10, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Positioned(
-                      right: -6,
-                      bottom: -8,
-                      child: Icon(
-                        icon,
-                        size: 62,
-                        color: Colors.white.withValues(alpha: 0.25),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w900,
+                        color: BaColors.inkPrimary,
+                        height: 1.05,
                       ),
                     ),
-                    Positioned(
-                      top: 8,
-                      left: 10,
-                      child: SchaleSkewBadge(
-                        text: badgeText,
-                        bg: Colors.black.withValues(alpha: 0.28),
-                        fg: Colors.white,
-                        fontSize: 9.5,
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: BaColors.inkSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-            Container(
-              color: Colors.white,
-              padding: const EdgeInsets.fromLTRB(11, 7, 10, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w900,
-                      color: BaColors.inkPrimary,
-                      height: 1.05,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: BaColors.inkSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

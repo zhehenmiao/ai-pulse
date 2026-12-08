@@ -28,12 +28,14 @@ class BaSenseiLevelCard extends StatelessWidget {
     return BaPressable(
       onTap: onTap,
       scaleDown: 0.96,
-      child: Transform(
-        alignment: Alignment.center,
-        transform: Matrix4.skewX(SchaleTokens.skew),
-        child: Container(
-          constraints: const BoxConstraints(minWidth: 162, maxWidth: 208),
-          padding: const EdgeInsets.fromLTRB(12, 7, 13, 8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        child: Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.skewX(SchaleTokens.skew),
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 148, maxWidth: 186),
+            padding: const EdgeInsets.fromLTRB(11, 7, 12, 8),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
@@ -124,7 +126,7 @@ class BaSenseiLevelCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(99),
                         child: Container(
                           height: 4.5,
-                          width: 96,
+                          width: 82,
                           color: Colors.white.withValues(alpha: 0.2),
                           alignment: Alignment.centerLeft,
                           child: FractionallySizedBox(
@@ -162,6 +164,7 @@ class BaSenseiLevelCard extends StatelessWidget {
               ],
             ),
           ),
+        ),
         ),
       ),
     );
@@ -771,13 +774,18 @@ Future<void> showCustomWallpaperSheet(
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(12),
+                            ),
+                            foregroundDecoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: BaColors.borderSky),
                             ),
-                            clipBehavior: Clip.antiAlias,
-                            child: hasValidCustomImage(item.path)
-                                ? SchaleArtwork(customFilePath: item.path)
-                                : Icon(item.icon,
-                                    color: BaColors.brandPrimary, size: 22),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(11),
+                              child: hasValidCustomImage(item.path)
+                                  ? SchaleArtwork(customFilePath: item.path)
+                                  : Icon(item.icon,
+                                      color: BaColors.brandPrimary, size: 22),
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(

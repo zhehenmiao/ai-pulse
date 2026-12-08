@@ -300,15 +300,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       left: 12,
                       right: 12,
                       child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Fig 1 Top-Left: Skewed Navy Lv.xx Card
-                          BaSenseiLevelCard(
-                            levelInfo: levelInfo,
-                            senseiName: settings.senseiName,
-                            onTap: () => showSenseiRenameDialog(context, ref),
+                          Flexible(
+                            child: BaSenseiLevelCard(
+                              levelInfo: levelInfo,
+                              senseiName: settings.senseiName,
+                              onTap: () => showSenseiRenameDialog(context, ref),
+                            ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: 8),
                           // Fig 1 Top-Right: Resource Strip + Hide-HUD Toggle
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
@@ -489,7 +492,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     Positioned(
                       left: 14,
                       right: 14,
-                      bottom: 102,
+                      bottom: 124,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -919,7 +922,7 @@ class _LobbyFloatingIcon extends StatelessWidget {
       onTap: onTap,
       scaleDown: 0.92,
       child: SizedBox(
-        width: 58,
+        width: 72,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -985,7 +988,7 @@ class _LobbyFloatingIcon extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 color: const Color(0x990F2544),
                 borderRadius: BorderRadius.circular(6),
@@ -993,7 +996,8 @@ class _LobbyFloatingIcon extends StatelessWidget {
               child: Text(
                 label,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                softWrap: false,
+                overflow: TextOverflow.visible,
                 style: const TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w900,
@@ -1145,77 +1149,89 @@ class _GiantCampaignFolderButton extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 5),
-          // Cyan folder + dark navy bottom "任务" strip
-          Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.skewX(-0.12),
-            child: Container(
-              width: 102,
-              height: 76,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF7BE8FF), Color(0xFF18A6FF)],
+          // Cyan folder + dark navy bottom "任务" strip (buffered padding + foreground border = zero corner clip!)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.skewX(-0.12),
+              child: Container(
+                width: 98,
+                height: 76,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF128AFA).withValues(alpha: 0.45),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
                 ),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.white, width: 2.2),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF128AFA).withValues(alpha: 0.45),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  Expanded(
-                    child: Center(
-                      child: Transform(
-                        alignment: Alignment.center,
-                        transform: Matrix4.skewX(0.12),
-                        child: const Text(
-                          'S',
-                          style: TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w900,
-                            fontStyle: FontStyle.italic,
-                            color: Colors.white,
-                            height: 1.0,
-                            shadows: [
-                              Shadow(
-                                color: Color(0x440F2544),
-                                blurRadius: 6,
-                                offset: Offset(0, 2),
+                foregroundDecoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white, width: 2.2),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(13),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          width: double.infinity,
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xFF7BE8FF), Color(0xFF18A6FF)],
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Transform(
+                            alignment: Alignment.center,
+                            transform: Matrix4.skewX(0.12),
+                            child: const Text(
+                              'S',
+                              style: TextStyle(
+                                fontSize: 32,
+                                fontWeight: FontWeight.w900,
+                                fontStyle: FontStyle.italic,
+                                color: Colors.white,
+                                height: 1.0,
+                                shadows: [
+                                  Shadow(
+                                    color: Color(0x440F2544),
+                                    blurRadius: 6,
+                                    offset: Offset(0, 2),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 4.5),
-                    color: const Color(0xFF18335C),
-                    alignment: Alignment.center,
-                    child: Transform(
-                      alignment: Alignment.center,
-                      transform: Matrix4.skewX(0.12),
-                      child: const Text(
-                        '任务',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                          letterSpacing: 1.2,
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 4.5),
+                        color: const Color(0xFF18335C),
+                        alignment: Alignment.center,
+                        child: Transform(
+                          alignment: Alignment.center,
+                          transform: Matrix4.skewX(0.12),
+                          child: const Text(
+                            '任务',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),

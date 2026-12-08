@@ -458,16 +458,21 @@ class _CustomArtSlotRow extends StatelessWidget {
           Container(
             width: 48,
             height: 48,
-            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: BaColors.brandSoft,
               borderRadius: BorderRadius.circular(12),
+            ),
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: BaColors.borderSky),
             ),
-            child: hasImg
-                ? SchaleArtwork(customFilePath: imagePath, fit: BoxFit.cover)
-                : const Icon(Icons.image_outlined,
-                    size: 22, color: BaColors.brandAccent),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(11),
+              child: hasImg
+                  ? SchaleArtwork(customFilePath: imagePath, fit: BoxFit.cover)
+                  : const Icon(Icons.image_outlined,
+                      size: 22, color: BaColors.brandAccent),
+            ),
           ),
           const SizedBox(width: 11),
           Expanded(

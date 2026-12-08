@@ -190,11 +190,16 @@ class _MissionStagesScreenState extends ConsumerState<MissionStagesScreen> {
                 children: [
                   // Area Quick Jump Selector Strip (Area 1..8)
                   SizedBox(
-                    height: 36,
+                    height: 40,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
+                      clipBehavior: Clip.none,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       itemCount: areas.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 7),
+                      separatorBuilder: (_, __) => const SizedBox(width: 9),
                       itemBuilder: (_, i) {
                         final a = areas[i];
                         final selected = i == safeIdx;
@@ -294,7 +299,6 @@ class _MissionStagesScreenState extends ConsumerState<MissionStagesScreen> {
                     decoration: BoxDecoration(
                       color: const Color(0xFFDCEBF8),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: BaColors.borderSky, width: 1.4),
                       boxShadow: [
                         BoxShadow(
                           color: BaColors.brandPrimary.withValues(alpha: 0.08),
@@ -303,8 +307,13 @@ class _MissionStagesScreenState extends ConsumerState<MissionStagesScreen> {
                         ),
                       ],
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
+                    foregroundDecoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: BaColors.borderSky, width: 1.4),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(17),
+                      child: Column(
                       children: [
                         // Normal / Hard dual header tabs (exact Fig 3 navy/white split!)
                         Row(
@@ -378,6 +387,7 @@ class _MissionStagesScreenState extends ConsumerState<MissionStagesScreen> {
                           ),
                         ),
                       ],
+                    ),
                     ),
                   ),
                 ],
@@ -725,43 +735,46 @@ class _AreaSummaryCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               // 批量扫荡 button (cyan skewed, Fig 3 signature!)
-              BaPressable(
-                onTap: onBatchSweep,
-                child: Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.skewX(SchaleTokens.skew),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: hasSweepableStages
-                            ? const [Color(0xFF66E0FF), Color(0xFF28B5FF)]
-                            : const [Color(0xFFCBD5E1), Color(0xFF94A3B8)],
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: BaPressable(
+                  onTap: onBatchSweep,
+                  child: Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.skewX(SchaleTokens.skew),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
                       ),
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: hasSweepableStages
-                          ? [
-                              BoxShadow(
-                                color: const Color(0xFF28B5FF)
-                                    .withValues(alpha: 0.34),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Transform(
-                      alignment: Alignment.center,
-                      transform: Matrix4.skewX(-SchaleTokens.skew),
-                      child: const Text(
-                        '批量扫荡',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF0F2540),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: hasSweepableStages
+                              ? const [Color(0xFF66E0FF), Color(0xFF28B5FF)]
+                              : const [Color(0xFFCBD5E1), Color(0xFF94A3B8)],
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                        boxShadow: hasSweepableStages
+                            ? [
+                                BoxShadow(
+                                  color: const Color(0xFF28B5FF)
+                                      .withValues(alpha: 0.34),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Transform(
+                        alignment: Alignment.center,
+                        transform: Matrix4.skewX(-SchaleTokens.skew),
+                        child: const Text(
+                          '批量扫荡',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF0F2540),
+                          ),
                         ),
                       ),
                     ),
@@ -949,45 +962,48 @@ class _StageRowTile extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           // Right Cyan Skewed 「入场」 button (exact Fig 3 signature!)
-          BaPressable(
-            onTap: onEnter,
-            child: Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.skewX(SchaleTokens.skew),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 9,
-                ),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: hardMode
-                        ? const [Color(0xFFFF85B8), Color(0xFFFF5A9A)]
-                        : const [Color(0xFF7BE8FF), Color(0xFF3CCBFF)],
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: BaPressable(
+              onTap: onEnter,
+              child: Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.skewX(SchaleTokens.skew),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 9,
                   ),
-                  borderRadius: BorderRadius.circular(8),
-                  boxShadow: [
-                    BoxShadow(
-                      color: (hardMode
-                              ? SchaleTokens.ssrPink
-                              : const Color(0xFF3CCBFF))
-                          .withValues(alpha: 0.32),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: hardMode
+                          ? const [Color(0xFFFF85B8), Color(0xFFFF5A9A)]
+                          : const [Color(0xFF7BE8FF), Color(0xFF3CCBFF)],
                     ),
-                  ],
-                ),
-                child: Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.skewX(-SchaleTokens.skew),
-                  child: Text(
-                    '入场',
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w900,
-                      color: hardMode ? Colors.white : const Color(0xFF102847),
+                    borderRadius: BorderRadius.circular(8),
+                    boxShadow: [
+                      BoxShadow(
+                        color: (hardMode
+                                ? SchaleTokens.ssrPink
+                                : const Color(0xFF3CCBFF))
+                            .withValues(alpha: 0.32),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.skewX(-SchaleTokens.skew),
+                    child: Text(
+                      '入场',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w900,
+                        color: hardMode ? Colors.white : const Color(0xFF102847),
+                      ),
                     ),
                   ),
                 ),
