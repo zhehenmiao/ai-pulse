@@ -106,6 +106,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Consumer(
         builder: (context, ref, _) {
@@ -118,18 +119,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               allDone && ref.read(campaignProvider.notifier).canClaimDailyAllClear;
           final chestClaimed =
               !ref.read(campaignProvider.notifier).canClaimDailyAllClear;
+          final maxH = MediaQuery.of(context).size.height * 0.86;
 
-          return Container(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
-            decoration: const BoxDecoration(
-              color: BaColors.bgSurface,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-              border:
-                  Border(top: BorderSide(color: BaColors.borderSky, width: 1.5)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Column(
+          return ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxH),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+              decoration: const BoxDecoration(
+                color: BaColors.bgSurface,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+                border:
+                    Border(top: BorderSide(color: BaColors.borderSky, width: 1.5)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -252,8 +258,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         Expanded(
                           child: Text(
                             chestClaimed
-                                ? '今日全勤宝箱已领取（+150 💎 · +60 EXP）'
-                                : '完成全部 4 项执勤可领 +150 青辉石',
+                                ? '今日全勤已领 +150 💎 · +60 EXP'
+                                : '全勤 4/4 可领 +150 青辉石',
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
@@ -397,6 +403,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ],
               ),
             ),
+            ),
+          ),
           );
         },
       ),

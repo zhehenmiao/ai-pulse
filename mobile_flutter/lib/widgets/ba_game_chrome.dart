@@ -711,16 +711,21 @@ Future<void> showCustomWallpaperSheet(
           ),
         ];
 
-        return Container(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 26),
-          decoration: const BoxDecoration(
-            color: BaColors.bgSurface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-            border: Border(top: BorderSide(color: BaColors.borderSky, width: 1.5)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
+        final maxH = MediaQuery.of(context).size.height * 0.85;
+        return ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxH),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+            decoration: const BoxDecoration(
+              color: BaColors.bgSurface,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+              border: Border(top: BorderSide(color: BaColors.borderSky, width: 1.5)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -862,6 +867,8 @@ Future<void> showCustomWallpaperSheet(
               ],
             ),
           ),
+          ),
+        ),
         );
       },
     ),
