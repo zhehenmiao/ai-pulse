@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../providers/app_provider.dart';
 import '../providers/campaign_provider.dart';
 import '../providers/gacha_provider.dart';
 import '../providers/settings_provider.dart';
@@ -196,7 +197,20 @@ class BaGameTopBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final app = ref.watch(appControllerProvider);
+    final campaign = ref.watch(campaignProvider);
     final gacha = ref.watch(gachaProvider);
+    final liveDailyDone = (!gacha.canClaimDailyCheckIn ? 1 : 0) +
+        ((campaign.stagesClearedToday >= 1 ||
+                (app.summary?.dailyGoalDone ?? 0) >= 1)
+            ? 1
+            : 0) +
+        ((campaign.raidsClearedToday >= 1 ||
+                (app.summary?.dailyGoalDone ?? 0) >= 2)
+            ? 1
+            : 0) +
+        (!gacha.hasFreePullToday ? 1 : 0);
+    const liveDailyTarget = 4;
     final bg = darkMode
         ? const Color(0xEB0E1A30)
         : Colors.white.withValues(alpha: 0.94);
@@ -315,11 +329,11 @@ class BaGameTopBar extends ConsumerWidget {
                   ),
                 ),
                 const Spacer(),
-                if (showEnergy && energyDone != null && energyTarget != null) ...[
+                if (showEnergy) ...[
                   _MiniResourceChip(
                     icon: Icons.bolt_rounded,
                     iconColor: const Color(0xFF22C55E),
-                    label: '$energyDone/$energyTarget',
+                    label: '$liveDailyDone/$liveDailyTarget',
                     darkMode: darkMode,
                   ),
                   const SizedBox(width: 6),

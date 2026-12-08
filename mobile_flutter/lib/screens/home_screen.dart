@@ -44,130 +44,255 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     '点左中「壁纸换装」可把相册里的最爱立绘设为全屏大厅！',
   ];
 
+  ({
+    bool checkInDone,
+    bool stageDone,
+    bool raidDone,
+    bool freePullDone,
+    int doneCount,
+    int totalCount,
+  }) _computeDailyMissions(
+    AppState app,
+    CampaignState campaign,
+    GachaState gacha,
+  ) {
+    final checkInDone = !gacha.canClaimDailyCheckIn;
+    final stageDone =
+        campaign.stagesClearedToday >= 1 || (app.summary?.dailyGoalDone ?? 0) >= 1;
+    final raidDone =
+        campaign.raidsClearedToday >= 1 || (app.summary?.dailyGoalDone ?? 0) >= 2;
+    final freePullDone = !gacha.hasFreePullToday;
+    final doneCount = (checkInDone ? 1 : 0) +
+        (stageDone ? 1 : 0) +
+        (raidDone ? 1 : 0) +
+        (freePullDone ? 1 : 0);
+    return (
+      checkInDone: checkInDone,
+      stageDone: stageDone,
+      raidDone: raidDone,
+      freePullDone: freePullDone,
+      doneCount: doneCount,
+      totalCount: 4,
+    );
+  }
+
   void _openDailyMissionSheet() {
     BaHaptics.selection();
-    final app = ref.read(appControllerProvider);
-    final campaign = ref.read(campaignProvider);
-    final gacha = ref.read(gachaProvider);
-    final summary = app.summary;
-    final dailyDone = summary?.dailyGoalDone ?? 0;
-    final dailyTarget = summary?.dailyGoalTarget ?? 3;
 
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
-        decoration: const BoxDecoration(
-          color: BaColors.bgSurface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-          border: Border(top: BorderSide(color: BaColors.borderSky, width: 1.5)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 42,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: BaColors.borderSky,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
+      builder: (ctx) => Consumer(
+        builder: (context, ref, _) {
+          final app = ref.watch(appControllerProvider);
+          final campaign = ref.watch(campaignProvider);
+          final gacha = ref.watch(gachaProvider);
+          final m = _computeDailyMissions(app, campaign, gacha);
+          final allDone = m.doneCount >= m.totalCount;
+          final canClaimChest =
+              allDone && ref.read(campaignProvider.notifier).canClaimDailyAllClear;
+          final chestClaimed =
+              !ref.read(campaignProvider.notifier).canClaimDailyAllClear;
+
+          return Container(
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+            decoration: const BoxDecoration(
+              color: BaColors.bgSurface,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+              border:
+                  Border(top: BorderSide(color: BaColors.borderSky, width: 1.5)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SchaleSkewBadge(
-                    text: 'DAILY MISSION',
-                    bg: BaColors.inkPrimary,
-                    fg: SchaleTokens.electricCyan,
-                    fontSize: 10,
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    '今日夏莱执勤清单',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900,
-                      color: BaColors.inkPrimary,
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: BaColors.borderSky,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  Text(
-                    '$dailyDone / $dailyTarget',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      color: BaColors.brandPrimary,
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      const SchaleSkewBadge(
+                        text: 'DAILY MISSION',
+                        bg: BaColors.inkPrimary,
+                        fg: SchaleTokens.electricCyan,
+                        fontSize: 10,
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        '今日夏莱执勤清单',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                          color: BaColors.inkPrimary,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '${m.doneCount} / ${m.totalCount}',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          color: BaColors.brandPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _DailyTaskRow(
+                    title: '每日报到领取青辉石补给',
+                    reward: m.checkInDone ? '今日已领 +240 青辉石' : '+240 青辉石',
+                    done: m.checkInDone,
+                    onGo: () async {
+                      Navigator.of(ctx).pop();
+                      await _handleCheckIn();
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  _DailyTaskRow(
+                    title: '主线词条关卡推进 1 关',
+                    reward: m.stageDone
+                        ? '今日已完成 · 累计 ${campaign.totalNormalStars} ★'
+                        : '累计 ${campaign.totalNormalStars} ★ · 拿三星领青辉石',
+                    done: m.stageDone,
+                    onGo: () {
+                      Navigator.of(ctx).pop();
+                      Navigator.of(context).push(
+                        baPageRoute(const MissionStagesScreen()),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  _DailyTaskRow(
+                    title: '挑战 1 场「总力战」面试 Boss',
+                    reward: m.raidDone
+                        ? '今日已出击 · 累计通关 ${campaign.totalRaidClears} 次'
+                        : '累计通关 ${campaign.totalRaidClears} 次 · 冲白金杯',
+                    done: m.raidDone,
+                    onGo: () {
+                      Navigator.of(ctx).pop();
+                      Navigator.of(context).push(
+                        baPageRoute(const TotalAssaultScreen()),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  _DailyTaskRow(
+                    title: '使用今日免费单抽扩充待学队列',
+                    reward: m.freePullDone ? '今日已抽' : '今日首次免费可用',
+                    done: m.freePullDone,
+                    onGo: () {
+                      Navigator.of(ctx).pop();
+                      Navigator.of(context).push(
+                        baPageRoute(const RecruitScreen()),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: canClaimChest
+                          ? const Color(0xFFFFFBEB)
+                          : BaColors.bgCanvas,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: canClaimChest
+                            ? SchaleTokens.srGold
+                            : BaColors.borderSky,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.card_giftcard_rounded,
+                          size: 20,
+                          color: canClaimChest
+                              ? const Color(0xFFD97706)
+                              : BaColors.inkSecondary,
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Text(
+                            chestClaimed
+                                ? '今日全勤宝箱已领取（+150 💎 · +60 EXP）'
+                                : '完成全部 4 项执勤可领 +150 青辉石',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: BaColors.inkPrimary,
+                            ),
+                          ),
+                        ),
+                        FilledButton(
+                          onPressed: canClaimChest
+                              ? () async {
+                                  final backendXp =
+                                      app.summary?.user.xp ?? 0;
+                                  final ok = await ref
+                                      .read(campaignProvider.notifier)
+                                      .claimDailyAllClearReward(
+                                        backendXp: backendXp,
+                                      );
+                                  if (ok) {
+                                    await ref
+                                        .read(gachaProvider.notifier)
+                                        .grantStudyReward(150);
+                                    BaHaptics.celebrate();
+                                    if (ctx.mounted) Navigator.of(ctx).pop();
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(this.context)
+                                          .showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            '今日全勤达成！获得 +150 青辉石 · +60 EXP 💎',
+                                          ),
+                                          backgroundColor:
+                                              BaColors.brandPrimary,
+                                        ),
+                                      );
+                                    }
+                                  }
+                                }
+                              : null,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: SchaleTokens.srGold,
+                            foregroundColor: const Color(0xFF1E293B),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            chestClaimed ? '已领取' : '领全勤奖',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              _DailyTaskRow(
-                title: '每日报到领取青辉石补给',
-                reward: '+240 青辉石',
-                done: !gacha.canClaimDailyCheckIn,
-                onGo: () async {
-                  Navigator.of(ctx).pop();
-                  final r = await ref
-                      .read(gachaProvider.notifier)
-                      .claimDailyCheckIn();
-                  if (r > 0 && mounted) {
-                    BaHaptics.celebrate();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('报到成功！已入账 +$r 青辉石'),
-                        backgroundColor: BaColors.brandPrimary,
-                      ),
-                    );
-                  }
-                },
-              ),
-              const SizedBox(height: 8),
-              _DailyTaskRow(
-                title: '主线词条关卡推进（拿 ★★★ 三星）',
-                reward: '已收集 ${campaign.totalNormalStars} ★',
-                done: campaign.totalNormalStars >= 3,
-                onGo: () {
-                  Navigator.of(ctx).pop();
-                  Navigator.of(context).push(
-                    baPageRoute(const MissionStagesScreen()),
-                  );
-                },
-              ),
-              const SizedBox(height: 8),
-              _DailyTaskRow(
-                title: '挑战 1 场「总力战」大厂面试 Boss 战',
-                reward: '已通关 ${campaign.totalRaidClears} 次',
-                done: campaign.totalRaidClears >= 1,
-                onGo: () {
-                  Navigator.of(ctx).pop();
-                  Navigator.of(context).push(
-                    baPageRoute(const TotalAssaultScreen()),
-                  );
-                },
-              ),
-              const SizedBox(height: 8),
-              _DailyTaskRow(
-                title: '使用今日免费单抽扩充待学队列',
-                reward: gacha.hasFreePullToday ? '今日免费可用' : '今日已抽',
-                done: !gacha.hasFreePullToday,
-                onGo: () {
-                  Navigator.of(ctx).pop();
-                  Navigator.of(context).push(
-                    baPageRoute(const RecruitScreen()),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -203,8 +328,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final totalXp = (summary?.user.xp ?? 0) + campaign.bonusXp;
     final levelInfo = SenseiLevelInfo.fromXp(totalXp);
-    final dailyDone = summary?.dailyGoalDone ?? 0;
-    final dailyTarget = summary?.dailyGoalTarget ?? 3;
+    final missions = _computeDailyMissions(app, campaign, gacha);
+    final dailyDone = missions.doneCount;
+    final dailyTarget = missions.totalCount;
     final mistakesCount = app.mistakes.length;
     final hasCustomLobby = !settings.pureTerminalMode &&
         hasValidCustomImage(settings.customLobbyImagePath);

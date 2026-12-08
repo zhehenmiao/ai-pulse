@@ -272,6 +272,9 @@ class CampaignState {
   final int bonusXp;
   final String? lastSweepDate;
   final int sweepsToday;
+  final int stagesClearedToday;
+  final int raidsClearedToday;
+  final String? dailyAllClearClaimedDate;
   final Map<String, BossRaidRecord> bossRecords;
   final int lastAcknowledgedLevel;
   final int? pendingLevelUpTo; // 非空时弹出 LEVEL UP! 庆典
@@ -283,6 +286,9 @@ class CampaignState {
     this.bonusXp = 0,
     this.lastSweepDate,
     this.sweepsToday = 0,
+    this.stagesClearedToday = 0,
+    this.raidsClearedToday = 0,
+    this.dailyAllClearClaimedDate,
     this.bossRecords = const {},
     this.lastAcknowledgedLevel = 1,
     this.pendingLevelUpTo,
@@ -318,6 +324,9 @@ class CampaignState {
     int? bonusXp,
     String? lastSweepDate,
     int? sweepsToday,
+    int? stagesClearedToday,
+    int? raidsClearedToday,
+    String? dailyAllClearClaimedDate,
     Map<String, BossRaidRecord>? bossRecords,
     int? lastAcknowledgedLevel,
     int? pendingLevelUpTo,
@@ -330,6 +339,10 @@ class CampaignState {
         bonusXp: bonusXp ?? this.bonusXp,
         lastSweepDate: lastSweepDate ?? this.lastSweepDate,
         sweepsToday: sweepsToday ?? this.sweepsToday,
+        stagesClearedToday: stagesClearedToday ?? this.stagesClearedToday,
+        raidsClearedToday: raidsClearedToday ?? this.raidsClearedToday,
+        dailyAllClearClaimedDate:
+            dailyAllClearClaimedDate ?? this.dailyAllClearClaimedDate,
         bossRecords: bossRecords ?? this.bossRecords,
         lastAcknowledgedLevel:
             lastAcknowledgedLevel ?? this.lastAcknowledgedLevel,
@@ -345,6 +358,9 @@ class CampaignState {
         'bonusXp': bonusXp,
         'lastSweepDate': lastSweepDate,
         'sweepsToday': sweepsToday,
+        'stagesClearedToday': stagesClearedToday,
+        'raidsClearedToday': raidsClearedToday,
+        'dailyAllClearClaimedDate': dailyAllClearClaimedDate,
         'bossRecords': bossRecords.map((k, v) => MapEntry(k, v.toJson())),
         'lastAcknowledgedLevel': lastAcknowledgedLevel,
       };
@@ -380,6 +396,9 @@ class CampaignState {
       bonusXp: (j['bonusXp'] as num?)?.toInt() ?? 0,
       lastSweepDate: j['lastSweepDate'] as String?,
       sweepsToday: (j['sweepsToday'] as num?)?.toInt() ?? 0,
+      stagesClearedToday: (j['stagesClearedToday'] as num?)?.toInt() ?? 0,
+      raidsClearedToday: (j['raidsClearedToday'] as num?)?.toInt() ?? 0,
+      dailyAllClearClaimedDate: j['dailyAllClearClaimedDate'] as String?,
       bossRecords: bosses,
       lastAcknowledgedLevel: (j['lastAcknowledgedLevel'] as num?)?.toInt() ?? 1,
     );
@@ -464,7 +483,12 @@ class CampaignController extends StateNotifier<CampaignState> {
         final today = _todayStr();
         state = loaded.lastSweepDate == today
             ? loaded
-            : loaded.copyWith(lastSweepDate: today, sweepsToday: 0);
+            : loaded.copyWith(
+                lastSweepDate: today,
+                sweepsToday: 0,
+                stagesClearedToday: 0,
+                raidsClearedToday: 0,
+              );
       }
     } catch (_) {
       // Keep clean default state
@@ -724,12 +748,17 @@ class CampaignController extends StateNotifier<CampaignState> {
     final nextBonusXp = state.bonusXp + xpAwarded;
     final nextInfo = SenseiLevelInfo.fromXp(backendXp + nextBonusXp);
     final leveledUp = nextInfo.level > state.lastAcknowledgedLevel;
+    final today = _todayStr();
+    final prevStagesToday =
+        state.lastSweepDate == today ? state.stagesClearedToday : 0;
 
     await _save(
       state.copyWith(
         normalStars: nextNormal,
         hardStars: nextHard,
         bonusXp: nextBonusXp,
+        lastSweepDate: today,
+        stagesClearedToday: prevStagesToday + (clamped > 0 ? 1 : 0),
         pendingLevelUpTo: leveledUp ? nextInfo.level : state.pendingLevelUpTo,
       ),
     );
@@ -832,15 +861,39 @@ class CampaignController extends StateNotifier<CampaignState> {
     final nextBonusXp = state.bonusXp + xp;
     final nextInfo = SenseiLevelInfo.fromXp(backendXp + nextBonusXp);
     final leveledUp = nextInfo.level > state.lastAcknowledgedLevel;
+    final today = _todayStr();
+    final prevRaidsToday =
+        state.lastSweepDate == today ? state.raidsClearedToday : 0;
 
     await _save(
       state.copyWith(
         bossRecords: nextRecords,
         bonusXp: nextBonusXp,
+        lastSweepDate: today,
+        raidsClearedToday: prevRaidsToday + 1,
         pendingLevelUpTo: leveledUp ? nextInfo.level : state.pendingLevelUpTo,
       ),
     );
     return (xpAwarded: xp, pyroxeneAwarded: pyro, isNewRecord: isNewRecord);
+  }
+
+  bool get canClaimDailyAllClear =>
+      state.dailyAllClearClaimedDate != _todayStr();
+
+  Future<bool> claimDailyAllClearReward({required int backendXp}) async {
+    final today = _todayStr();
+    if (state.dailyAllClearClaimedDate == today) return false;
+    final nextBonusXp = state.bonusXp + 60;
+    final nextInfo = SenseiLevelInfo.fromXp(backendXp + nextBonusXp);
+    final leveledUp = nextInfo.level > state.lastAcknowledgedLevel;
+    await _save(
+      state.copyWith(
+        dailyAllClearClaimedDate: today,
+        bonusXp: nextBonusXp,
+        pendingLevelUpTo: leveledUp ? nextInfo.level : state.pendingLevelUpTo,
+      ),
+    );
+    return true;
   }
 }
 
