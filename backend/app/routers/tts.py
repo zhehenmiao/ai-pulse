@@ -1,6 +1,8 @@
 import asyncio
 import re
 
+from urllib.parse import quote
+
 import httpx
 from fastapi import APIRouter, HTTPException, Request, Response
 from sqlalchemy.orm import Session
@@ -86,6 +88,42 @@ def update_tts_config(
     return _to_response(_load_tts_settings(db))
 
 
+def _is_breezeblue(base_url: str) -> bool:
+    low = base_url.lower()
+    return "breeze.blue" in low or "breezeblue" in low
+
+
+async def _resolve_breeze_voice_id(
+    client: httpx.AsyncClient, base: str, api_key: str, voice: str
+) -> str:
+    cleaned = voice.strip()
+    if cleaned and cleaned != "alloy":
+        return cleaned
+    # Auto-pick a default Chinese voice from GET /v1/voices if user hasn't pasted a voc_ ID yet
+    for query in ("?voice_type=default&language_code=zh", "?voice_type=default", ""):
+        try:
+            r = await client.get(
+                f"{base}/voices{query}",
+                headers={"xi-api-key": api_key},
+            )
+            if r.status_code == 200:
+                payload = r.json()
+                items = (
+                    payload.get("voices")
+                    if isinstance(payload, dict)
+                    else (payload if isinstance(payload, list) else None)
+                )
+                if isinstance(items, list) and items:
+                    first = items[0]
+                    if isinstance(first, dict):
+                        vid = (first.get("voice_id") or first.get("id") or "").strip()
+                        if vid:
+                            return vid
+        except Exception:
+            continue
+    return cleaned or "alloy"
+
+
 @router.post("/speak")
 async def speak_tts(
     request: Request,
@@ -108,24 +146,42 @@ async def speak_tts(
         speed = payload.speed if payload.speed is not None else float(cfg["speed"])
     except ValueError:
         speed = 1.0
+    speed = max(0.5, min(2.0, speed))
 
     base = cfg["base_url"].rstrip("/")
-    url = base if base.endswith("/audio/speech") else f"{base}/audio/speech"
-    body = {
-        "model": cfg["model"],
-        "input": clean_text,
-        "voice": voice,
-        "response_format": "mp3",
-        "speed": max(0.5, min(2.0, speed)),
-    }
-    headers = {
-        "Authorization": f"Bearer {cfg['api_key']}",
-        "Content-Type": "application/json",
-    }
+    client = request.app.state.llm_client
 
     try:
         async with asyncio.timeout(30.0):
-            resp = await request.app.state.llm_client.post(url, json=body, headers=headers)
+            if _is_breezeblue(base):
+                resolved_voice = await _resolve_breeze_voice_id(client, base, cfg["api_key"], voice)
+                if "/text-to-speech/" in base:
+                    url = base
+                else:
+                    url = f"{base}/text-to-speech/{quote(resolved_voice, safe='')}"
+                body = {
+                    "text": clean_text,
+                    "model_id": cfg["model"],
+                    "voice_settings": {"speed": speed},
+                }
+                headers = {
+                    "xi-api-key": cfg["api_key"],
+                    "Content-Type": "application/json",
+                }
+            else:
+                url = base if base.endswith("/audio/speech") else f"{base}/audio/speech"
+                body = {
+                    "model": cfg["model"],
+                    "input": clean_text,
+                    "voice": voice,
+                    "response_format": "mp3",
+                    "speed": speed,
+                }
+                headers = {
+                    "Authorization": f"Bearer {cfg['api_key']}",
+                    "Content-Type": "application/json",
+                }
+            resp = await client.post(url, json=body, headers=headers)
         if resp.status_code >= 400:
             detail = resp.text[:220]
             raise HTTPException(502, f"TTS upstream returned {resp.status_code}: {detail}")

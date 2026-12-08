@@ -177,30 +177,105 @@ class TtsController extends StateNotifier<TtsState> {
     }
   }
 
-  /// 调用 OpenAI 兼容 /audio/speech（支持 Breeze Blue、硅基流动 CosyVoice2、OpenAI、自建代理）
+  static bool _isBreezeBlue(String baseUrl) {
+    final low = baseUrl.toLowerCase();
+    return low.contains('breeze.blue') || low.contains('breezeblue');
+  }
+
+  Future<String> _resolveBreezeVoiceId(
+    Dio dio,
+    String apiKey,
+    String voice,
+  ) async {
+    final cleaned = voice.trim();
+    if (cleaned.isNotEmpty && cleaned != 'alloy') return cleaned;
+    for (final q in const [
+      '/voices?voice_type=default&language_code=zh',
+      '/voices?voice_type=default',
+      '/voices',
+    ]) {
+      try {
+        final r = await dio.get<dynamic>(
+          q,
+          options: Options(
+            responseType: ResponseType.json,
+            headers: {'xi-api-key': apiKey},
+          ),
+        );
+        final data = r.data;
+        final items = data is Map
+            ? data['voices']
+            : (data is List ? data : null);
+        if (items is List && items.isNotEmpty && items.first is Map) {
+          final first = items.first as Map;
+          final vid =
+              (first['voice_id'] ?? first['id'] ?? '').toString().trim();
+          if (vid.isNotEmpty) return vid;
+        }
+      } catch (_) {}
+    }
+    return cleaned.isEmpty ? 'alloy' : cleaned;
+  }
+
+  /// 调用 TTS 语音合成：
+  /// - BreezeBlue (docs.breezeblue.ai): POST {base}/text-to-speech/{voice} + xi-api-key + {text, model_id, voice_settings:{speed}}
+  /// - 硅基流动 / OpenAI TTS: POST {base}/audio/speech + Authorization: Bearer + {model, input, voice, response_format, speed}
   Future<Uint8List> _fetchDirectAudioBytes(TtsConfig cfg, String text) async {
     final base = cfg.baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
-    final endpoint = base.endsWith('/audio/speech') ? '' : '/audio/speech';
+    final key = cfg.apiKey.trim();
+    final speed = cfg.speed.clamp(0.5, 2.0);
     final dio = Dio(
       BaseOptions(
         baseUrl: base,
         connectTimeout: const Duration(seconds: 12),
         receiveTimeout: const Duration(seconds: 35),
         responseType: ResponseType.bytes,
+      ),
+    );
+
+    if (_isBreezeBlue(base)) {
+      final resolvedVoice = await _resolveBreezeVoiceId(dio, key, cfg.voice);
+      final endpoint = base.contains('/text-to-speech/')
+          ? ''
+          : '/text-to-speech/${Uri.encodeComponent(resolvedVoice)}';
+      final resp = await dio.post<List<int>>(
+        endpoint,
+        options: Options(
+          headers: {
+            'xi-api-key': key,
+            'Content-Type': 'application/json',
+          },
+        ),
+        data: {
+          'text': text,
+          'model_id': cfg.model.trim().isEmpty ? 'breeze-tts-2' : cfg.model.trim(),
+          'voice_settings': {
+            'speed': speed,
+          },
+        },
+      );
+      final data = resp.data;
+      if (data == null || data.isEmpty) {
+        throw Exception('BreezeBlue 返回了空音频');
+      }
+      return Uint8List.fromList(data);
+    }
+
+    final endpoint = base.endsWith('/audio/speech') ? '' : '/audio/speech';
+    final resp = await dio.post<List<int>>(
+      endpoint,
+      options: Options(
         headers: {
-          'Authorization': 'Bearer ${cfg.apiKey.trim()}',
+          'Authorization': 'Bearer $key',
           'Content-Type': 'application/json',
         },
       ),
-    );
-    final resp = await dio.post<List<int>>(
-      endpoint,
       data: {
         'model': cfg.model.trim(),
         'input': text,
         'voice': cfg.voice.trim(),
         'response_format': 'mp3',
-        'speed': cfg.speed,
+        'speed': speed,
       },
     );
     final data = resp.data;

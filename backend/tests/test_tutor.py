@@ -138,3 +138,53 @@ def test_provider_failures_return_local_response(settings, assert_contract, fail
         }), CHAT, "post")
     assert (result["mode"], result["persona"]) == ("fallback", "tutor")
     assert "Transformer" in result["reply"]
+
+
+
+def test_tts_breezeblue_and_openai_protocols(settings):
+    captured = []
+
+    def provider(request):
+        captured.append((str(request.url), dict(request.headers), json.loads(request.content)))
+        return httpx.Response(200, content=b"ID3fake-mp3", headers={"content-type": "audio/mpeg"})
+
+    app = create_app(settings, llm_transport=httpx.MockTransport(provider))
+    with TestClient(app) as client:
+        headers = auth_headers(client.post("/api/v1/auth/guest").json()["access_token"])
+
+        # 1. BreezeBlue native protocol (POST /v1/text-to-speech/{voice} + xi-api-key + voice_settings)
+        client.put("/api/v1/tts/config", headers=headers, json={
+            "base_url": "https://api.breeze.blue/v1",
+            "api_key": "brz_test_secret_1234",
+            "model": "breeze-tts-2",
+            "voice": "voc_8rsb3nhb7645",
+            "speed": 1.25,
+        }).raise_for_status()
+        r1 = client.post("/api/v1/tts/speak", headers=headers, json={"text": "你好，老师"})
+        assert r1.status_code == 200
+        assert r1.content == b"ID3fake-mp3"
+
+        # 2. OpenAI-compatible protocol (POST /v1/audio/speech + Authorization: Bearer)
+        client.put("/api/v1/tts/config", headers=headers, json={
+            "base_url": "https://api.siliconflow.cn/v1",
+            "api_key": "sk_sf_test_5678",
+            "model": "FunAudioLLM/CosyVoice2-0.5B",
+            "voice": "FunAudioLLM/CosyVoice2-0.5B:anna",
+            "speed": 1.0,
+        }).raise_for_status()
+        r2 = client.post("/api/v1/tts/speak", headers=headers, json={"text": "测试硅基流动"})
+        assert r2.status_code == 200
+        assert r2.content == b"ID3fake-mp3"
+
+    url1, hdrs1, body1 = captured[0]
+    assert url1 == "https://api.breeze.blue/v1/text-to-speech/voc_8rsb3nhb7645"
+    assert hdrs1.get("xi-api-key") == "brz_test_secret_1234"
+    assert "authorization" not in {k.lower() for k in hdrs1}
+    assert body1 == {"text": "你好，老师", "model_id": "breeze-tts-2", "voice_settings": {"speed": 1.25}}
+
+    url2, hdrs2, body2 = captured[1]
+    assert url2 == "https://api.siliconflow.cn/v1/audio/speech"
+    assert hdrs2.get("authorization") == "Bearer sk_sf_test_5678"
+    assert body2["model"] == "FunAudioLLM/CosyVoice2-0.5B"
+    assert body2["input"] == "测试硅基流动"
+    assert body2["voice"] == "FunAudioLLM/CosyVoice2-0.5B:anna"

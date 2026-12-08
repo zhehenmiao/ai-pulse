@@ -839,7 +839,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                         const SizedBox(height: 6),
                         const Text(
-                          '标准 OpenAI `/audio/speech` 协议，原生支持 Breeze Blue (breeze-tts-2)、硅基流动 CosyVoice2、OpenAI TTS 与自建语音代理；Live 模式下自动同步到云端，未填 Key 也可免费用手机系统语音朗读。',
+                          '自动识别协议：BreezeBlue 走官方 `POST /text-to-speech/{voice}` + `xi-api-key`；硅基流动 / OpenAI TTS 走标准 `/audio/speech`。Live 模式下自动同步到云端，未填 Key 可免费用手机系统语音。',
                           style: TextStyle(
                             fontSize: 12.5,
                             height: 1.5,
@@ -963,8 +963,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 onChanged: (_) => setState(() {}),
                                 style: const TextStyle(
                                     fontSize: 12.5, color: BaColors.inkPrimary),
-                                decoration:
-                                    _baInputDeco(hint: '音色 ID：alloy'),
+                                decoration: _baInputDeco(
+                                    hint: '音色 ID（如 voc_xxxx / alloy）'),
                               ),
                             ),
                           ],
