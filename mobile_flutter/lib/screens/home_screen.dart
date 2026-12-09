@@ -58,6 +58,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       progress: (doneCount * 25).clamp(5, 100),
       maxProgress: 100,
       accentHex: '#128AFA',
+      mode: 'duty',
+      preferredStyle: settings.liveCardStyle,
+      hyperOsFocusEnabled: settings.hyperOsFocusEnabled,
     );
   }
 
@@ -354,7 +357,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const Text(
-                                    '一加流体云常驻胶囊（含等级）',
+                                    '系统实况胶囊常驻（含等级）',
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w900,
@@ -362,7 +365,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     ),
                                   ),
                                   Text(
-                                    '挖孔胶囊显示「Lv.${lvl.level} ${m.doneCount}/${m.totalCount}」+ 锁屏进度卡',
+                                    '状态栏实况显示「Lv.${lvl.level} ${m.doneCount}/${m.totalCount}」+ 锁屏四色进度卡',
                                     style: const TextStyle(
                                       fontSize: 10.5,
                                       color: BaColors.inkSecondary,

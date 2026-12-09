@@ -136,7 +136,11 @@ class MainActivity : FlutterActivity() {
                         result.success(true)
                     }
                     "getNotifStatus" -> {
-                        result.success(FluidCloudManager.getStatus(this))
+                        val preferredStyle = call.argument<String>("preferredStyle") ?: "auto"
+                        val hyperOsFocus = call.argument<Boolean>("hyperOsFocusEnabled") ?: true
+                        result.success(
+                            FluidCloudManager.getStatus(this, preferredStyle, hyperOsFocus)
+                        )
                     }
                     "requestNotifPermission" -> {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -165,11 +169,19 @@ class MainActivity : FlutterActivity() {
                         FluidCloudManager.openPromotedSettings(this)
                         result.success(true)
                     }
+                    "openExactAlarmSettings" -> {
+                        FluidCloudManager.openExactAlarmSettings(this)
+                        result.success(true)
+                    }
+                    "openBatterySettings" -> {
+                        FluidCloudManager.openBatteryOptimizationSettings(this)
+                        result.success(true)
+                    }
                     "startFluidCloud" -> {
-                        val title = call.argument<String>("title") ?: "智阶 · 夏莱执勤中"
+                        val title = call.argument<String>("title") ?: "蔚蓝智档 · 夏莱执勤中"
                         val body = call.argument<String>("body") ?: "点击快速返回学习"
                         val shortChip = call.argument<String>("shortChip") ?: "夏莱执勤"
-                        val subText = call.argument<String>("subText") ?: "SCHALE"
+                        val subText = call.argument<String>("subText") ?: "SCHALE 蔚蓝智档"
                         val progress = call.argument<Int>("progress") ?: 50
                         val maxProgress = call.argument<Int>("maxProgress") ?: 100
                         val colorStr = call.argument<String>("accentHex") ?: "#128AFA"
@@ -179,6 +191,9 @@ class MainActivity : FlutterActivity() {
                             Color.parseColor("#128AFA")
                         }
                         val countdownEnd = (call.argument<Number>("countdownEndMillis"))?.toLong()
+                        val mode = call.argument<String>("mode") ?: "duty"
+                        val preferredStyle = call.argument<String>("preferredStyle") ?: "auto"
+                        val hyperOsFocus = call.argument<Boolean>("hyperOsFocusEnabled") ?: true
                         val ok = FluidCloudManager.showOrUpdateFluidCloud(
                             context = this,
                             title = title,
@@ -189,6 +204,9 @@ class MainActivity : FlutterActivity() {
                             maxProgress = maxProgress,
                             accentHex = accentInt,
                             countdownEndMillis = countdownEnd,
+                            mode = mode,
+                            preferredStyle = preferredStyle,
+                            hyperOsFocusEnabled = hyperOsFocus,
                         )
                         result.success(ok)
                     }

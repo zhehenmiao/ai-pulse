@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import '../services/live_activity_service.dart';
 
 enum HapticIntensity {
   off('off', '关闭'),
@@ -105,118 +106,75 @@ class BaHaptics {
     } catch (_) {}
   }
 
-  // ---------- 一加 ColorOS 17 流体云（Android 16+ Live Updates）& 通知系统 ----------
+  // ---------- 全机型实况胶囊（流体云 / 焦点通知 / 夏莱进度卡）& 通知系统代理 ----------
 
-  static Future<({bool notificationsEnabled, bool canPostPromoted, int sdkInt, bool isCapsuleActive})>
-      getNotifStatus() async {
-    if (!_isAndroid) {
-      return (
-        notificationsEnabled: false,
-        canPostPromoted: false,
-        sdkInt: 0,
-        isCapsuleActive: false,
+  static Future<DeviceLiveStatus> getNotifStatus({
+    LiveCardStyle preferredStyle = LiveCardStyle.auto,
+    bool hyperOsFocusEnabled = true,
+  }) =>
+      LiveActivityService.getStatus(
+        preferredStyle: preferredStyle,
+        hyperOsFocusEnabled: hyperOsFocusEnabled,
       );
-    }
-    try {
-      final raw = await _channel.invokeMethod<Map<Object?, Object?>>('getNotifStatus');
-      return (
-        notificationsEnabled: raw?['notificationsEnabled'] == true,
-        canPostPromoted: raw?['canPostPromoted'] == true,
-        sdkInt: (raw?['sdkInt'] as num?)?.toInt() ?? 0,
-        isCapsuleActive: raw?['isCapsuleActive'] == true,
+
+  static Future<DeviceLiveStatus> requestNotifPermission({
+    LiveCardStyle preferredStyle = LiveCardStyle.auto,
+    bool hyperOsFocusEnabled = true,
+  }) =>
+      LiveActivityService.requestPermission(
+        preferredStyle: preferredStyle,
+        hyperOsFocusEnabled: hyperOsFocusEnabled,
       );
-    } catch (_) {
-      return (
-        notificationsEnabled: false,
-        canPostPromoted: false,
-        sdkInt: 0,
-        isCapsuleActive: false,
-      );
-    }
-  }
 
-  static Future<({bool notificationsEnabled, bool canPostPromoted, int sdkInt, bool isCapsuleActive})>
-      requestNotifPermission() async {
-    if (!_isAndroid) return getNotifStatus();
-    try {
-      final raw = await _channel.invokeMethod<Map<Object?, Object?>>('requestNotifPermission');
-      return (
-        notificationsEnabled: raw?['notificationsEnabled'] == true,
-        canPostPromoted: raw?['canPostPromoted'] == true,
-        sdkInt: (raw?['sdkInt'] as num?)?.toInt() ?? 0,
-        isCapsuleActive: raw?['isCapsuleActive'] == true,
-      );
-    } catch (_) {
-      return getNotifStatus();
-    }
-  }
+  static Future<void> openNotifSettings() =>
+      LiveActivityService.openNotificationSettings();
 
-  static Future<void> openNotifSettings() async {
-    if (!_isAndroid) return;
-    try {
-      await _channel.invokeMethod<bool>('openNotifSettings');
-    } catch (_) {}
-  }
+  static Future<void> openPromotedSettings() =>
+      LiveActivityService.openLiveUpdateSettings();
 
-  static Future<void> openPromotedSettings() async {
-    if (!_isAndroid) return;
-    try {
-      await _channel.invokeMethod<bool>('openPromotedSettings');
-    } catch (_) {}
-  }
+  static Future<void> openExactAlarmSettings() =>
+      LiveActivityService.openExactAlarmSettings();
 
-  /// 点亮 / 更新一加 ColorOS 17 流体云挖孔胶囊（支持携带 Lv 等级、进度条与倒计时）
+  static Future<void> openBatterySettings() =>
+      LiveActivityService.openBatterySettings();
+
+  /// 点亮 / 更新全机型实况胶囊或夏莱四色进度卡（支持携带 Lv 等级、进度条与倒计时）
   static Future<bool> updateFluidCloud({
     required String title,
     required String body,
     required String shortChip,
-    String subText = 'SCHALE',
+    String subText = 'SCHALE 蔚蓝智档',
     int progress = 50,
     int maxProgress = 100,
     String accentHex = '#128AFA',
+    String mode = 'duty',
     int? countdownEndMillis,
-  }) async {
-    if (!_isAndroid) return false;
-    try {
-      final ok = await _channel.invokeMethod<bool>('startFluidCloud', {
-        'title': title,
-        'body': body,
-        'shortChip': shortChip,
-        'subText': subText,
-        'progress': progress,
-        'maxProgress': maxProgress,
-        'accentHex': accentHex,
-        if (countdownEndMillis != null)
-          'countdownEndMillis': countdownEndMillis,
-      });
-      return ok == true;
-    } catch (_) {
-      return false;
-    }
-  }
+    LiveCardStyle preferredStyle = LiveCardStyle.auto,
+    bool hyperOsFocusEnabled = true,
+  }) =>
+      LiveActivityService.updateLiveActivity(
+        LiveStudySnapshot(
+          title: title,
+          body: body,
+          shortChip: shortChip,
+          subText: subText,
+          progress: progress,
+          maxProgress: maxProgress,
+          accentHex: accentHex,
+          mode: mode,
+          countdownEndMillis: countdownEndMillis,
+          preferredStyle: preferredStyle,
+          hyperOsFocusEnabled: hyperOsFocusEnabled,
+        ),
+      );
 
-  static Future<void> stopFluidCloud() async {
-    if (!_isAndroid) return;
-    try {
-      await _channel.invokeMethod<bool>('stopFluidCloud');
-    } catch (_) {}
-  }
+  static Future<void> stopFluidCloud() => LiveActivityService.stopLiveActivity();
 
   static Future<bool> sendTestNotification({
     required String title,
     required String body,
-  }) async {
-    if (!_isAndroid) return false;
-    try {
-      final ok = await _channel.invokeMethod<bool>('sendTestNotification', {
-        'title': title,
-        'body': body,
-      });
-      return ok == true;
-    } catch (_) {
-      return false;
-    }
-  }
+  }) =>
+      LiveActivityService.sendInstantNotification(title: title, body: body);
 
   static Future<void> scheduleDailyReminder({
     required String slot,
@@ -224,25 +182,17 @@ class BaHaptics {
     required int minute,
     required String title,
     required String body,
-  }) async {
-    if (!_isAndroid) return;
-    try {
-      await _channel.invokeMethod<bool>('scheduleReminder', {
-        'slot': slot,
-        'hour': hour,
-        'minute': minute,
-        'title': title,
-        'body': body,
-      });
-    } catch (_) {}
-  }
+  }) =>
+      LiveActivityService.scheduleDailyReminder(
+        slot: slot,
+        hour: hour,
+        minute: minute,
+        title: title,
+        body: body,
+      );
 
-  static Future<void> cancelDailyReminder(String slot) async {
-    if (!_isAndroid) return;
-    try {
-      await _channel.invokeMethod<bool>('cancelReminder', {'slot': slot});
-    } catch (_) {}
-  }
+  static Future<void> cancelDailyReminder(String slot) =>
+      LiveActivityService.cancelDailyReminder(slot);
 
   /// 抽卡签字划动时的细腻脉冲触感
   static void gachaSignTick() {

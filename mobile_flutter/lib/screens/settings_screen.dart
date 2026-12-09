@@ -201,7 +201,7 @@ class SettingsScreen extends ConsumerWidget {
                               const SizedBox(height: 16),
                               _ToggleRow(
                                 title: '锁定 120Hz 高刷新率',
-                                subtitle: '主动申请屏幕最高刷新模式（ColorOS 如被限 60 可在系统应用专属刷新率设为 120Hz）',
+                                subtitle: '主动申请屏幕最高刷新模式（若系统限制 60Hz，可在系统应用专属刷新率设为 120Hz）',
                                 value: s.lock120Hz,
                                 onChanged: (v) => ctrl.setLock120Hz(v),
                               ),

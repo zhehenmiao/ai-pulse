@@ -85,8 +85,11 @@ class _TotalAssaultScreenState extends ConsumerState<TotalAssaultScreen> {
       progress: dealt == 0 ? 1 : dealt,
       maxProgress: math.max(1, _bossMaxHp),
       accentHex: '#FF3B6B',
+      mode: 'raid',
       countdownEndMillis:
           DateTime.now().millisecondsSinceEpoch + _secondsLeft * 1000,
+      preferredStyle: settings.liveCardStyle,
+      hyperOsFocusEnabled: settings.hyperOsFocusEnabled,
     );
   }
 

@@ -31,6 +31,7 @@ class PracticeScreen extends ConsumerWidget {
     final sprintN = settings.sprintCount;
 
     return SafeArea(
+      top: false,
       child: RefreshIndicator(
         color: BaColors.brandPrimary,
         onRefresh: () => ref.read(appControllerProvider.notifier).refreshAll(),

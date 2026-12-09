@@ -310,6 +310,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
 
     return SafeArea(
+      top: false,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 42),
         children: [

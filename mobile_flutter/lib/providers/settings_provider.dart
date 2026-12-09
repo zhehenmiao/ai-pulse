@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/api_models.dart';
+import '../services/live_activity_service.dart';
 import '../utils/ba_haptics.dart';
 
 class AppSettings {
@@ -36,9 +37,11 @@ class AppSettings {
   final double sfxVolume;
   final Map<String, String> customSfxPaths;
 
-  // 6. 一加流体云 & 离线每日学习提醒
+  // 6. 全机型实况胶囊 & 离线每日学习提醒
   final bool fluidCloudAutoRaid;
   final bool fluidCloudStudyPinned;
+  final LiveCardStyle liveCardStyle;
+  final bool hyperOsFocusEnabled;
   final bool eveningReminderEnabled;
   final int eveningReminderHour;
   final int eveningReminderMinute;
@@ -70,6 +73,8 @@ class AppSettings {
     this.customSfxPaths = const {},
     this.fluidCloudAutoRaid = true,
     this.fluidCloudStudyPinned = false,
+    this.liveCardStyle = LiveCardStyle.auto,
+    this.hyperOsFocusEnabled = true,
     this.eveningReminderEnabled = false,
     this.eveningReminderHour = 20,
     this.eveningReminderMinute = 30,
@@ -108,6 +113,8 @@ class AppSettings {
     Map<String, String>? customSfxPaths,
     bool? fluidCloudAutoRaid,
     bool? fluidCloudStudyPinned,
+    LiveCardStyle? liveCardStyle,
+    bool? hyperOsFocusEnabled,
     bool? eveningReminderEnabled,
     int? eveningReminderHour,
     int? eveningReminderMinute,
@@ -148,6 +155,8 @@ class AppSettings {
         fluidCloudAutoRaid: fluidCloudAutoRaid ?? this.fluidCloudAutoRaid,
         fluidCloudStudyPinned:
             fluidCloudStudyPinned ?? this.fluidCloudStudyPinned,
+        liveCardStyle: liveCardStyle ?? this.liveCardStyle,
+        hyperOsFocusEnabled: hyperOsFocusEnabled ?? this.hyperOsFocusEnabled,
         eveningReminderEnabled:
             eveningReminderEnabled ?? this.eveningReminderEnabled,
         eveningReminderHour: eveningReminderHour ?? this.eveningReminderHour,
@@ -182,6 +191,8 @@ class AppSettings {
         'customSfxPaths': customSfxPaths,
         'fluidCloudAutoRaid': fluidCloudAutoRaid,
         'fluidCloudStudyPinned': fluidCloudStudyPinned,
+        'liveCardStyle': liveCardStyle.key,
+        'hyperOsFocusEnabled': hyperOsFocusEnabled,
         'eveningReminderEnabled': eveningReminderEnabled,
         'eveningReminderHour': eveningReminderHour,
         'eveningReminderMinute': eveningReminderMinute,
@@ -226,6 +237,8 @@ class AppSettings {
       customSfxPaths: sfxMap,
       fluidCloudAutoRaid: json['fluidCloudAutoRaid'] as bool? ?? true,
       fluidCloudStudyPinned: json['fluidCloudStudyPinned'] as bool? ?? false,
+      liveCardStyle: LiveCardStyle.fromKey(json['liveCardStyle'] as String?),
+      hyperOsFocusEnabled: json['hyperOsFocusEnabled'] as bool? ?? true,
       eveningReminderEnabled: json['eveningReminderEnabled'] as bool? ?? false,
       eveningReminderHour: (json['eveningReminderHour'] as num?)?.toInt() ?? 20,
       eveningReminderMinute: (json['eveningReminderMinute'] as num?)?.toInt() ?? 30,
@@ -414,6 +427,16 @@ class SettingsController extends StateNotifier<AppSettings> {
     if (!value) {
       await BaHaptics.stopFluidCloud();
     }
+    BaHaptics.selection();
+  }
+
+  Future<void> setLiveCardStyle(LiveCardStyle style) async {
+    await _commit(state.copyWith(liveCardStyle: style));
+    BaHaptics.selection();
+  }
+
+  Future<void> setHyperOsFocusEnabled(bool value) async {
+    await _commit(state.copyWith(hyperOsFocusEnabled: value));
     BaHaptics.selection();
   }
 

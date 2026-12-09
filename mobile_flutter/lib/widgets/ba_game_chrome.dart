@@ -898,7 +898,13 @@ class BaGameSubScreen extends ConsumerWidget {
               title: title,
               showEnergy: false,
             ),
-            Expanded(child: child),
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: child,
+              ),
+            ),
           ],
         ),
       ),

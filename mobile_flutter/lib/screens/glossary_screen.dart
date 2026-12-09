@@ -66,6 +66,7 @@ class _GlossaryScreenState extends ConsumerState<GlossaryScreen> {
     }).toList();
 
     return SafeArea(
+      top: false,
       child: CustomScrollView(
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
@@ -87,9 +88,9 @@ class _GlossaryScreenState extends ConsumerState<GlossaryScreen> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
-                        '66 个高频术语 · 人话类比 + 交互图解 + 30 秒面试答法',
-                        style: TextStyle(fontSize: 13, color: BaColors.inkSecondary),
+                      Text(
+                        '${glossary.length} 个高频术语 · 人话类比 + 交互图解 + 30 秒面试答法',
+                        style: const TextStyle(fontSize: 13, color: BaColors.inkSecondary),
                       ),
                       const SizedBox(height: 14),
 

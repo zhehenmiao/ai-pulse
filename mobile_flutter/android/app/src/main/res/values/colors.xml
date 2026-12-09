@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="schale_notif_title">#0F2242</color>
+    <color name="schale_notif_body">#425878</color>
+    <color name="schale_notif_sub">#128AFA</color>
+    <color name="schale_notif_badge_bg">#E6F4FF</color>
+    <color name="schale_notif_badge_text">#0B63C2</color>
+    <color name="schale_notif_track">#DCEAF8</color>
+</resources>

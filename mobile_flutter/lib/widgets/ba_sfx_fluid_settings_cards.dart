@@ -4,6 +4,7 @@ import '../providers/app_provider.dart';
 import '../providers/campaign_provider.dart';
 import '../providers/gacha_provider.dart';
 import '../providers/settings_provider.dart';
+import '../services/live_activity_service.dart';
 import '../theme/ba_tokens.dart';
 import '../utils/ba_haptics.dart';
 import 'ba_motion.dart';
@@ -294,7 +295,7 @@ class BaSfxSettingsCard extends ConsumerWidget {
   }
 }
 
-/// 6. 一加 ColorOS 17 流体云（Android 16+ Live Updates）与离线学习通知中心
+/// 6. 全机型实况胶囊（流体云 / 焦点通知 / Live Updates / 夏莱四色进度卡）与高可靠离线学习通知中心
 class BaFluidCloudNotifCard extends ConsumerStatefulWidget {
   const BaFluidCloudNotifCard({super.key});
 
@@ -305,10 +306,7 @@ class BaFluidCloudNotifCard extends ConsumerStatefulWidget {
 
 class _BaFluidCloudNotifCardState extends ConsumerState<BaFluidCloudNotifCard>
     with WidgetsBindingObserver {
-  bool _notifEnabled = false;
-  bool _canPromote = false;
-  int _sdkInt = 0;
-  bool _capsuleActive = false;
+  DeviceLiveStatus _status = const DeviceLiveStatus();
 
   @override
   void initState() {
@@ -331,14 +329,13 @@ class _BaFluidCloudNotifCardState extends ConsumerState<BaFluidCloudNotifCard>
   }
 
   Future<void> _refreshStatus() async {
-    final st = await BaHaptics.getNotifStatus();
+    final s = ref.read(settingsProvider);
+    final st = await LiveActivityService.getStatus(
+      preferredStyle: s.liveCardStyle,
+      hyperOsFocusEnabled: s.hyperOsFocusEnabled,
+    );
     if (!mounted) return;
-    setState(() {
-      _notifEnabled = st.notificationsEnabled;
-      _canPromote = st.canPostPromoted;
-      _sdkInt = st.sdkInt;
-      _capsuleActive = st.isCapsuleActive;
-    });
+    setState(() => _status = st);
   }
 
   String _fmtTime(int h, int m) =>
@@ -371,19 +368,18 @@ class _BaFluidCloudNotifCardState extends ConsumerState<BaFluidCloudNotifCard>
     await _refreshStatus();
   }
 
-  Future<void> _testFluidCloud() async {
-    final st = await BaHaptics.requestNotifPermission();
+  Future<void> _testFluidCloud({bool showSnack = true}) async {
+    final settings = ref.read(settingsProvider);
+    final st = await LiveActivityService.requestPermission(
+      preferredStyle: settings.liveCardStyle,
+      hyperOsFocusEnabled: settings.hyperOsFocusEnabled,
+    );
     if (!mounted) return;
-    setState(() {
-      _notifEnabled = st.notificationsEnabled;
-      _canPromote = st.canPostPromoted;
-      _sdkInt = st.sdkInt;
-    });
+    setState(() => _status = st);
 
     final app = ref.read(appControllerProvider);
     final campaign = ref.read(campaignProvider);
     final gacha = ref.read(gachaProvider);
-    final settings = ref.read(settingsProvider);
     final lvl = SenseiLevelInfo.fromXp(
       (app.summary?.user.xp ?? 0) + campaign.bonusXp,
     );
@@ -402,21 +398,28 @@ class _BaFluidCloudNotifCardState extends ConsumerState<BaFluidCloudNotifCard>
         ? 'MAX'
         : 'EXP ${lvl.currentLevelXp}/${lvl.xpNeededForNext}';
     final lvTag = lvl.level < 10 ? 'Lv${lvl.level}' : 'L${lvl.level}';
-    await BaHaptics.updateFluidCloud(
-      title: 'Lv.${lvl.level} ${settings.senseiName} · 夏莱执勤 $doneCount/4',
-      body: '$expText · 青辉石 ${gacha.pyroxenes} · ★${campaign.totalNormalStars}/93',
-      shortChip: '$lvTag $doneCount/4',
-      subText: 'SCHALE 蔚蓝智档',
-      progress: (doneCount * 25).clamp(10, 100),
-      maxProgress: 100,
-      accentHex: '#128AFA',
+    await LiveActivityService.updateLiveActivity(
+      LiveStudySnapshot(
+        title: 'Lv.${lvl.level} ${settings.senseiName} · 夏莱执勤 $doneCount/4',
+        body: '$expText · 青辉石 ${gacha.pyroxenes} · ★${campaign.totalNormalStars}/93',
+        shortChip: '$lvTag $doneCount/4',
+        subText: 'SCHALE 蔚蓝智档',
+        progress: (doneCount * 25).clamp(10, 100),
+        maxProgress: 100,
+        accentHex: '#128AFA',
+        mode: 'duty',
+        preferredStyle: settings.liveCardStyle,
+        hyperOsFocusEnabled: settings.hyperOsFocusEnabled,
+      ),
     );
     await _refreshStatus();
     BaHaptics.celebrate();
-    if (!mounted) return;
+    if (!mounted || !showSnack) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('流体云胶囊已发送！请看顶部状态栏挖孔区或下拉通知栏查看'),
+      SnackBar(
+        content: Text(
+          '${_status.liveFeatureName}已点亮（引擎：${_status.activeEngineLabel}）！请看状态栏或下拉通知栏',
+        ),
         backgroundColor: BaColors.brandPrimary,
       ),
     );
@@ -432,6 +435,7 @@ class _BaFluidCloudNotifCardState extends ConsumerState<BaFluidCloudNotifCard>
     final lvl = SenseiLevelInfo.fromXp(
       (app.summary?.user.xp ?? 0) + campaign.bonusXp,
     );
+    final featureName = _status.liveFeatureName;
 
     return BaCardShell(
       radius: 24,
@@ -459,16 +463,16 @@ class _BaFluidCloudNotifCardState extends ConsumerState<BaFluidCloudNotifCard>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '一加流体云 & 通知系统',
-                      style: TextStyle(
+                    Text(
+                      '$featureName & 通知系统',
+                      style: const TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w900,
                         color: BaColors.inkPrimary,
                       ),
                     ),
                     Text(
-                      '原生 Android 16/17 Live Updates 协议（API $_sdkInt）· 带 Lv.${lvl.level} 等级胶囊',
+                      '全机型自适应引擎（${_status.deviceBadge}）· 携带 Lv.${lvl.level} 等级进度',
                       style: const TextStyle(
                         fontSize: 11.5,
                         color: BaColors.inkSecondary,
@@ -479,35 +483,112 @@ class _BaFluidCloudNotifCardState extends ConsumerState<BaFluidCloudNotifCard>
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
 
-          // Dual Permission Status Pills
+          // Device Adaptation Diagnostic Strip
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0F8FF),
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: BaColors.borderSky),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.devices_other_rounded,
+                  size: 16,
+                  color: BaColors.brandPrimary,
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    '当前适配：${_status.manufacturer} · ${_status.deviceBadge}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: BaColors.inkPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: BaColors.brandPrimary,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    _status.activeEngineLabel,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // 3-Light Multi-OEM Permission Matrix
           Row(
             children: [
               Expanded(
                 child: _StatusTile(
-                  label: '系统通知权限',
-                  ok: _notifEnabled,
+                  label: '系统通知',
+                  ok: _status.notificationsEnabled,
                   okText: '已开启',
                   noText: '点此授权',
                   onTap: () async {
-                    final st = await BaHaptics.requestNotifPermission();
+                    final st = await LiveActivityService.requestPermission(
+                      preferredStyle: s.liveCardStyle,
+                      hyperOsFocusEnabled: s.hyperOsFocusEnabled,
+                    );
                     if (!st.notificationsEnabled) {
-                      await BaHaptics.openNotifSettings();
+                      await LiveActivityService.openNotificationSettings();
                     }
                     await _refreshStatus();
                   },
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 7),
+              Expanded(
+                child: _status.supportsNativePromoted
+                    ? _StatusTile(
+                        label: '$featureName直通',
+                        ok: _status.canPostPromoted,
+                        okText: '原生直通',
+                        noText: '去系统开启',
+                        onTap: () async {
+                          await LiveActivityService.openLiveUpdateSettings();
+                          await _refreshStatus();
+                        },
+                      )
+                    : _StatusTile(
+                        label: '精准闹钟',
+                        ok: _status.canScheduleExactAlarm,
+                        okText: '秒级准点',
+                        noText: '去授权',
+                        onTap: () async {
+                          await LiveActivityService.openExactAlarmSettings();
+                          await _refreshStatus();
+                        },
+                      ),
+              ),
+              const SizedBox(width: 7),
               Expanded(
                 child: _StatusTile(
-                  label: '流体云实时更新',
-                  ok: _canPromote,
-                  okText: '原生直通',
-                  noText: '去系统开启',
+                  label: '后台保活',
+                  ok: _status.ignoringBatteryOptimizations,
+                  okText: '无限制',
+                  noText: '防杀引导',
                   onTap: () async {
-                    await BaHaptics.openPromotedSettings();
+                    await LiveActivityService.openBatterySettings();
                     await _refreshStatus();
                   },
                 ),
@@ -521,7 +602,7 @@ class _BaFluidCloudNotifCardState extends ConsumerState<BaFluidCloudNotifCard>
             children: [
               Expanded(
                 child: SchaleSkewButton(
-                  label: _capsuleActive ? '刷新流体云胶囊' : '点亮流体云测试',
+                  label: _status.isCapsuleActive ? '刷新$featureName' : '点亮$featureName测试',
                   icon: Icons.cloud_done_rounded,
                   fillColor: BaColors.brandPrimary,
                   depthColor: BaColors.brandPrimaryDepth,
@@ -546,8 +627,11 @@ class _BaFluidCloudNotifCardState extends ConsumerState<BaFluidCloudNotifCard>
                     vertical: 10,
                   ),
                   onPressed: () async {
-                    await BaHaptics.requestNotifPermission();
-                    await BaHaptics.sendTestNotification(
+                    await LiveActivityService.requestPermission(
+                      preferredStyle: s.liveCardStyle,
+                      hyperOsFocusEnabled: s.hyperOsFocusEnabled,
+                    );
+                    await LiveActivityService.sendInstantNotification(
                       title: 'MomoTalk // Lv.${lvl.level} ${s.senseiName}',
                       body:
                           '老师，通知通道运行完美！当前青辉石 ${gacha.pyroxenes}，主线已集齐 ★${campaign.totalNormalStars}/93。',
@@ -559,20 +643,20 @@ class _BaFluidCloudNotifCardState extends ConsumerState<BaFluidCloudNotifCard>
               ),
             ],
           ),
-          if (_capsuleActive) ...[
+          if (_status.isCapsuleActive) ...[
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
                 onPressed: () async {
-                  await BaHaptics.stopFluidCloud();
+                  await LiveActivityService.stopLiveActivity();
                   await ctrl.setFluidCloudStudyPinned(false);
                   await _refreshStatus();
                 },
                 icon: const Icon(Icons.close_rounded, size: 15),
-                label: const Text(
-                  '关闭当前流体云胶囊',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                label: Text(
+                  '关闭当前$featureName',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                 ),
               ),
             ),
@@ -580,17 +664,90 @@ class _BaFluidCloudNotifCardState extends ConsumerState<BaFluidCloudNotifCard>
 
           const Divider(height: 22, color: BaColors.borderSubtle),
 
-          // Fluid Cloud Behavior Toggles
+          // Live Rendering Style Switcher
+          const Text(
+            '实况卡片呈现样式',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: BaColors.inkSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final style in LiveCardStyle.values) ...[
+                if (style != LiveCardStyle.values.first) const SizedBox(width: 8),
+                Expanded(
+                  child: BaPressable(
+                    onTap: () async {
+                      await ctrl.setLiveCardStyle(style);
+                      if (_status.isCapsuleActive || s.fluidCloudStudyPinned) {
+                        await _testFluidCloud(showSnack: false);
+                      } else {
+                        await _refreshStatus();
+                      }
+                    },
+                    scaleDown: 0.96,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: s.liveCardStyle == style
+                            ? BaColors.brandSoft
+                            : BaColors.bgSubtle,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: s.liveCardStyle == style
+                              ? BaColors.brandPrimary
+                              : BaColors.borderSubtle,
+                          width: s.liveCardStyle == style ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          style.label,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w900,
+                            color: s.liveCardStyle == style
+                                ? BaColors.brandPrimary
+                                : BaColors.inkPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+
+          if (_status.isHyperOs) ...[
+            const SizedBox(height: 10),
+            _CompactSwitchRow(
+              title: '实验性：启用 HyperOS 焦点通知协议',
+              subtitle: '向系统注入焦点胶囊参数；若未进入白名单将自动平滑展示夏莱四色进度卡',
+              value: s.hyperOsFocusEnabled,
+              onChanged: (v) async {
+                await ctrl.setHyperOsFocusEnabled(v);
+                await _refreshStatus();
+              },
+            ),
+          ],
+
+          const Divider(height: 22, color: BaColors.borderSubtle),
+
+          // Live Behavior Toggles
           _CompactSwitchRow(
-            title: '总力战自动挂起 Boss 流体云胶囊',
-            subtitle: '打总力战切去微信/查资料时，挖孔状态栏实时显示 Lv 等级、Boss 血量与倒计时',
+            title: '总力战自动挂起 Boss $featureName',
+            subtitle: '打总力战切去微信/查资料时，状态栏实时显示 Lv 等级、Boss 血量与倒计时',
             value: s.fluidCloudAutoRaid,
             onChanged: (v) => ctrl.setFluidCloudAutoRaid(v),
           ),
           const SizedBox(height: 10),
           _CompactSwitchRow(
-            title: '常驻「等级 + 今日执勤」流体云胶囊',
-            subtitle: '在状态栏持续显示「Lv.${lvl.level} 执勤进度」与锁屏 EXP 大卡片',
+            title: '常驻「等级 + 今日执勤」$featureName',
+            subtitle: '持续显示「Lv.${lvl.level} 执勤进度」与锁屏四色里程碑卡片',
             value: s.fluidCloudStudyPinned,
             onChanged: (v) async {
               if (v) {
@@ -602,13 +759,34 @@ class _BaFluidCloudNotifCardState extends ConsumerState<BaFluidCloudNotifCard>
           ),
 
           const Divider(height: 22, color: BaColors.borderSubtle),
-          const Text(
-            '离线定时学习提醒（不耗电 · 重启自动恢复）',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: BaColors.inkSecondary,
-            ),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  '离线定时学习提醒（开机/更新/改时区自动恢复）',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: BaColors.inkSecondary,
+                  ),
+                ),
+              ),
+              if (_status.supportsNativePromoted && !_status.canScheduleExactAlarm)
+                GestureDetector(
+                  onTap: () async {
+                    await LiveActivityService.openExactAlarmSettings();
+                    await _refreshStatus();
+                  },
+                  child: const Text(
+                    '提升准点率 ›',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w900,
+                      color: BaColors.brandPrimary,
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 8),
 
