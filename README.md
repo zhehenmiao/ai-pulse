@@ -1,30 +1,104 @@
-# 智阶 · AI Pulse（双 Agent 协同开发版）
+<div align="center">
 
-一款面向中文学习者的体系化 AI 互动学习手机 App，核心闭环为：**5 分钟互动微课 → 随堂测验与深度解析 → 上下文感知的 AI 随堂助教**。
+# 蔚蓝智档 · Blue Pulse
 
-## 协作分工（Monorepo 领地隔离）
+**把 AI / Agent 大厂面试备考，变成一场 120Hz 夏莱作战**
 
-| 目录 | 负责方 | 内容 |
-| :--- | :--- | :--- |
-| `contracts/` | 共同遵循（唯一真相源） | `openapi.yaml`（REST API 契约）与 `CODEX_BACKEND_BRIEF.md`（给 Codex 的后端任务书） |
-| `content/` | 共享种子课程 | `curriculum.seed.json`（5 大 AI 赛道、10 节完整微课、30 道多场景测验题） |
-| `mobile/` | **Antigravity（前端）** | React Native (Expo Router + TypeScript)，支持 Mock / Live 双模式与手机扫码真机预览 |
-| `backend/` | **Codex（后端）** | Python 3.13 + FastAPI + SQLAlchemy 2.0 + SQLite + OpenAI 兼容 AI 随堂助教 |
+[![Release](https://img.shields.io/github/v/release/zhehenmiao/ai-pulse?style=flat-square&color=128AFA&label=Android%20APK)](https://github.com/zhehenmiao/ai-pulse/releases/latest)
+[![Flutter](https://img.shields.io/badge/Flutter-120Hz%20Schale%20UI-35C8FF?style=flat-square&logo=flutter&logoColor=white)](./mobile_flutter)
+[![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%2B%20SQLite-14A673?style=flat-square&logo=fastapi&logoColor=white)](./backend)
+[![DeepSeek](https://img.shields.io/badge/AI%20Tutor-DeepSeek%20%2B%20BreezeBlue%20TTS-FF4D8D?style=flat-square)](#核心模块)
 
-## 快速启动前端（支持零后端 Mock 演示）
+[📥 下载最新 Android APK](https://github.com/zhehenmiao/ai-pulse/releases/latest) · [✨ 核心模块](#核心模块) · [🏗️ 项目结构](#项目结构) · [🚀 快速部署](#快速启动)
 
-```powershell
-cd mobile
-npx expo start --web   # 浏览器手机视口预览
-npx expo start         # 手机安装 Expo Go 扫码真机预览
+</div>
+
+---
+
+## ✨ 项目简介
+
+**蔚蓝智档（Blue Pulse）** 是一款面向大模型与 AI Agent 实习/校招/社招备考的沉浸式移动端学习系统。灵感源自《碧蓝档案》夏莱战术 UI 视觉语言，将枯燥的八股记忆与原理推导重构为 **「大厅执勤 → 关卡三星 → 总力战破盾 → 交互实验室 → 签字招募 → MomoTalk 陪练」** 的高频正反馈闭环。
+
+- **客户端**：Flutter 120Hz 物理弹簧动效 + Android 原生低延迟玻璃按键音（`<5ms`）+ 系统级实况流体云胶囊与锁屏四色进度卡 + 本地离线执勤提醒。
+- **服务端**：FastAPI + SQLite + OpenAI 兼容协议（原生支持 DeepSeek V4/R1/V3 及自定义中转）+ BreezeBlue / OpenAI 兼容 TTS 语音合成与云端配置同步。
+- **零后端也能开箱即用**：内置完整本地题库、100 条大白话词条与 16 组原理演示，支持 **离线演示 / 联调后端 / 直连 LLM** 三种模式无缝切换。
+
+---
+
+## 🎯 核心模块
+
+| 模块 | 亮点特性 |
+| :--- | :--- |
+| **🏠 夏莱主大厅 & 每日执勤** | Sensei 等级经验系统、每日 4 项执勤清单（报到 / 闯关 / 总力战 / 免费单抽）、4 槽位本地相册自定义大厅壁纸、全勤青辉石补给 |
+| **🗺️ 8 大作战枢纽 & 主线 31 关** | 涵盖 **100 条核心 AI/Agent 词条**（Area 1~8 共 31 关），`Normal` 认知闯关 + `Hard` 易混辨析双模式，三星通关盖章 |
+| **⚔️ 总力战 · 大厂面试 Boss 战** | **4 位面试官 Boss**（LLM 底层 / Agent 架构 / 推理部署 / RAG 评测）· **105 道高频真题** · 5 档难度限时破盾计分冲白金杯 |
+| **🧪 学园交流会 · 16 组交互实验室** | 120Hz 可动手调参的底层原理可视化演示（Tokenizer、Attention、KV Cache、LoRA、HNSW、ReAct Loop、MCP 等），搭配「一句话白话 + 生活类比 + 易混辨析」 |
+| **📚 剧情精讲 · 8 大核心赛道** | 16 节体系化精讲微课 + 随堂测验，串联从 Transformer 底层到 Multi-Agent 生产工程全链路 |
+| **💌 夏莱档案招募（SSR 蓝转粉）** | 完整 4 阶段抽卡演出（蓝光信封 → 手写签字板 → **蓝转粉逆转彩蛋** → 3D 翻牌），三大自选特选池 + 10 抽硬保底；**重复抽中自动权重置顶，学完点击即消卡** |
+| **💬 MomoTalk 双人设 AI + 语音** | 一键切换 **温柔助教（粉）** 与 **大厂压力面试官（蓝）**，上下文感知当前词条/错题，支持 **BreezeBlue / 自定义 TTS 语音朗读** |
+| **☁️ 实况流体云 & 原生音效** | 全彩夏莱光环挖孔胶囊 + 锁屏四色里程碑进度卡；原生合成 8 套 `<5ms` 清脆电子玻璃按键音（支持 4 槽本地音频替换）+ 离线定时执勤通知 |
+
+---
+
+## 📥 下载体验（Android）
+
+前往 [**Releases 页面**](https://github.com/zhehenmiao/ai-pulse/releases/latest) 直接下载安装 `BluePulse-v2.0.0-android-release.apk`：
+
+- 最低支持：Android 8.0+（推荐 Android 13+，高刷屏体验 120Hz 动效）
+- 如需启用 **AI 随堂助教 / 语音朗读**：在 App 内进入 **「设置 / 个人档案」** 填入 DeepSeek 或兼容 API Key（及可选 TTS 接口），支持一键同步到自建后端。
+
+---
+
+## 🏗️ 项目结构
+
+```text
+ai-pulse/
+├── mobile_flutter/       # Flutter 120Hz Android/Web 客户端（含 Kotlin 原生音效、流体云与离线提醒通道）
+│   ├── lib/
+│   │   ├── screens/      # 主大厅 / 作战枢纽 / 31关主线 / 总力战 / 交互实验 / 剧情微课 / 招募 / 设置
+│   │   ├── widgets/      # 夏莱战术组件、16组原理交互演示、完整抽卡演出、MomoTalk 面板
+│   │   ├── providers/    # Riverpod 状态管理（关卡进度、加权待学队列、TTS、音效与主题）
+│   │   └── theme/        # 碧蓝档案夏莱设计 Token
+│   └── android/          # BaSoundEngine.kt（<5ms 玻璃音效）、流体云通道、全彩光环图标
+├── backend/              # FastAPI + SQLAlchemy 2.0 + SQLite 后端服务
+├── content/              # 种子课程与核心词条题库数据
+├── contracts/            # OpenAPI 契约与接口规范
+└── deploy/               # 云服务器部署脚本与环境变量模板
 ```
 
-## 与 Codex 后端联调
+---
 
-1. 把 `contracts/CODEX_BACKEND_BRIEF.md` 交给 Codex，按契约生成 `backend/`。
-2. 启动后端服务：
-   ```powershell
-   cd backend
-   uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-   ```
-3. 打开手机 App 的 **「我的 → 前后端联调面板」**，填入本机地址（Web 用 `http://localhost:8000`，真机用电脑局域网 IP 如 `http://192.168.x.x:8000`），点击 **测试连接** 后切换为 **Live 真实后端** 即可全栈联调。
+## 🚀 快速启动
+
+### 1. 启动后端（FastAPI）
+
+```bash
+cd backend
+cp .env.example .env
+# 在 .env 中按需配置 OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL（支持 DeepSeek）
+python -m venv .venv
+# Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+### 2. 运行或打包 Flutter 客户端
+
+```bash
+cd mobile_flutter
+flutter pub get
+
+# 本地调试运行
+flutter run
+
+# 打包 Android Release APK
+flutter build apk --release
+# 输出位置：build/app/outputs/flutter-apk/app-release.apk
+```
+
+---
+
+## 🔒 隐私与配置说明
+
+- 仓库内 **不包含任何真实 API Key 或个人服务器信息**；所有密钥均由用户在本地 `.env` 或 App 内加密/本地存储配置。
+- `mobile_flutter` 支持离线运行大部分核心学习模块（词条闯关、16 组交互实验、剧情微课、本地抽卡与总力战刷题），仅 AI 实时追问与云端同步需要网络连接。
