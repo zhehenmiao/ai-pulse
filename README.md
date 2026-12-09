@@ -9,7 +9,27 @@
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%2B%20SQLite-14A673?style=flat-square&logo=fastapi&logoColor=white)](./backend)
 [![DeepSeek](https://img.shields.io/badge/AI%20Tutor-DeepSeek%20%2B%20BreezeBlue%20TTS-FF4D8D?style=flat-square)](#核心模块)
 
-[📥 下载最新 Android APK](https://github.com/zhehenmiao/ai-pulse/releases/latest) · [✨ 核心模块](#核心模块) · [🏗️ 项目结构](#项目结构) · [🚀 快速部署](#快速启动)
+[📥 下载最新 Android APK](https://github.com/zhehenmiao/ai-pulse/releases/latest) · [📱 界面预览](#界面预览) · [✨ 核心模块](#核心模块) · [🏗️ 项目结构](#项目结构) · [🚀 快速部署](#快速启动)
+
+<br />
+
+<img src="./docs/images/hero_banner.png" alt="蔚蓝智档 Blue Pulse 界面全景封面" width="100%" />
+
+</div>
+
+---
+
+## 📱 界面预览
+
+<div align="center">
+
+| 🏠 夏莱 120Hz 主大厅 | 🗺️ 8 大作战枢纽 | ⚔️ 总力战 · 面试 Boss 战 |
+| :---: | :---: | :---: |
+| <img src="./docs/images/01_lobby.png" width="240" alt="夏莱主大厅" /> | <img src="./docs/images/02_hub.png" width="240" alt="8 大作战枢纽" /> | <img src="./docs/images/03_total_assault.png" width="240" alt="总力战" /> |
+
+| 🧪 16 组 120Hz 交互实验室 | 💌 夏莱档案招募 · 五连 SSR | 💬 MomoTalk 双人设 AI + 语音 |
+| :---: | :---: | :---: |
+| <img src="./docs/images/04_interactive_lab.png" width="240" alt="交互实验室" /> | <img src="./docs/images/05_recruit_ssr.png" width="240" alt="五连招募 SSR" /> | <img src="./docs/images/06_momotalk.png" width="240" alt="MomoTalk AI 助教" /> |
 
 </div>
 
