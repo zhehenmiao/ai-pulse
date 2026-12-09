@@ -4,12 +4,12 @@
 
 **把 AI / Agent 大厂面试备考，变成一场 120Hz 夏莱作战**
 
-[![Release](https://img.shields.io/github/v/release/zhehenmiao/ai-pulse?style=flat-square&color=128AFA&label=Android%20APK)](https://github.com/zhehenmiao/ai-pulse/releases/latest)
+[![Release](https://img.shields.io/github/v/release/zhehenmiao/blue-pulse?style=flat-square&color=128AFA&label=Android%20APK)](https://github.com/zhehenmiao/blue-pulse/releases/latest)
 [![Flutter](https://img.shields.io/badge/Flutter-120Hz%20Schale%20UI-35C8FF?style=flat-square&logo=flutter&logoColor=white)](./mobile_flutter)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%2B%20SQLite-14A673?style=flat-square&logo=fastapi&logoColor=white)](./backend)
 [![DeepSeek](https://img.shields.io/badge/AI%20Tutor-DeepSeek%20%2B%20BreezeBlue%20TTS-FF4D8D?style=flat-square)](#核心模块)
 
-[📥 下载最新 Android APK](https://github.com/zhehenmiao/ai-pulse/releases/latest) · [📱 界面预览](#界面预览) · [✨ 核心模块](#核心模块) · [🏗️ 项目结构](#项目结构) · [🚀 快速部署](#快速启动)
+[📥 下载最新 Android APK](https://github.com/zhehenmiao/blue-pulse/releases/latest) · [📱 界面预览](#界面预览) · [✨ 核心模块](#核心模块) · [🏗️ 项目结构](#项目结构) · [🚀 快速部署](#快速启动)
 
 <br />
 
@@ -62,7 +62,7 @@
 
 ## 📥 下载体验（Android）
 
-前往 [**Releases 页面**](https://github.com/zhehenmiao/ai-pulse/releases/latest) 直接下载安装 `BluePulse-v2.0.0-android-release.apk`：
+前往 [**Releases 页面**](https://github.com/zhehenmiao/blue-pulse/releases/latest) 直接下载安装最新的 `BluePulse-v2.1.0-android-arm64.apk`：
 
 - 最低支持：Android 8.0+（推荐 Android 13+，高刷屏体验 120Hz 动效）
 - 如需启用 **AI 随堂助教 / 语音朗读**：在 App 内进入 **「设置 / 个人档案」** 填入 DeepSeek 或兼容 API Key（及可选 TTS 接口），支持一键同步到自建后端。
@@ -72,7 +72,7 @@
 ## 🏗️ 项目结构
 
 ```text
-ai-pulse/
+blue-pulse/
 ├── mobile_flutter/       # Flutter 120Hz Android/Web 客户端（含 Kotlin 原生音效、流体云与离线提醒通道）
 │   ├── lib/
 │   │   ├── screens/      # 主大厅 / 作战枢纽 / 31关主线 / 总力战 / 交互实验 / 剧情微课 / 招募 / 设置
