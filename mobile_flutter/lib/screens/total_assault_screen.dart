@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/api_models.dart';
 import '../providers/app_provider.dart';
+import '../providers/bgm_provider.dart';
 import '../providers/campaign_provider.dart';
 import '../providers/gacha_provider.dart';
 import '../providers/settings_provider.dart';
@@ -57,10 +58,21 @@ class _TotalAssaultScreenState extends ConsumerState<TotalAssaultScreen> {
   int _xpAwarded = 0;
   int _pyroAwarded = 0;
   bool _isNewRecord = false;
+  late final BgmController _bgmCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _bgmCtrl = ref.read(bgmProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _bgmCtrl.enterScene(BgmScene.raid);
+    });
+  }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _bgmCtrl.enterScene(BgmScene.lobby);
     if (_phase == 1 && !ref.read(settingsProvider).fluidCloudStudyPinned) {
       BaHaptics.stopFluidCloud();
     }

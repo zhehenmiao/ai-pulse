@@ -18,6 +18,8 @@ import android.os.VibratorManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Base64
+import com.example.ai_pulse.audio.SchaleBgmEngine
+import com.example.ai_pulse.update.AppUpdateInstaller
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -27,9 +29,12 @@ import java.util.Locale
 class MainActivity : FlutterActivity() {
     companion object {
         private const val DEVICE_CHANNEL = "ai_pulse/device"
+        private const val BGM_CHANNEL = "ai_pulse/bgm"
         private const val REQ_PICK_IMAGE = 9042
         private const val REQ_PICK_AUDIO = 9043
         private const val REQ_POST_NOTIF = 9044
+        private const val REQ_PICK_SFX_ZIP = 9045
+        private const val REQ_PICK_BGM_FILES = 9046
     }
 
     private var lockHighRefreshRate = true
@@ -37,12 +42,16 @@ class MainActivity : FlutterActivity() {
     private var pendingImageSlot: String = "lobby"
     private var pendingAudioResult: MethodChannel.Result? = null
     private var pendingAudioSlot: String = "click"
+    private var pendingSfxZipResult: MethodChannel.Result? = null
+    private var pendingBgmPickResult: MethodChannel.Result? = null
     private var pendingPermResult: MethodChannel.Result? = null
     private var deviceChannel: MethodChannel? = null
+    private var bgmChannel: MethodChannel? = null
     private var mediaPlayer: MediaPlayer? = null
     private var systemTts: TextToSpeech? = null
     private var systemTtsReady = false
     private var soundEngine: BaSoundEngine? = null
+    private var bgmEngine: SchaleBgmEngine? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -134,6 +143,52 @@ class MainActivity : FlutterActivity() {
                             soundEngine?.clearCustomSlot(slot)
                         }
                         result.success(true)
+                    }
+                    "pickSfxPackZip" -> {
+                        pendingSfxZipResult?.success(null)
+                        pendingSfxZipResult = result
+                        try {
+                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "*/*"
+                                putExtra(
+                                    Intent.EXTRA_MIME_TYPES,
+                                    arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"),
+                                )
+                            }
+                            @Suppress("DEPRECATION")
+                            startActivityForResult(intent, REQ_PICK_SFX_ZIP)
+                        } catch (e: Throwable) {
+                            pendingSfxZipResult = null
+                            result.error("PICK_ZIP_FAILED", e.message, null)
+                        }
+                    }
+                    "getAppVersion" -> {
+                        result.success(AppUpdateInstaller.getAppVersion(this))
+                    }
+                    "getUpdateCacheDir" -> {
+                        result.success(AppUpdateInstaller.getUpdateCacheDir(this))
+                    }
+                    "canInstallApk" -> {
+                        result.success(AppUpdateInstaller.canRequestPackageInstalls(this))
+                    }
+                    "openInstallPermissionSettings" -> {
+                        result.success(AppUpdateInstaller.openInstallPermissionSettings(this))
+                    }
+                    "installApk" -> {
+                        val path = call.argument<String>("path") ?: ""
+                        result.success(AppUpdateInstaller.installApk(this, path))
+                    }
+                    "computeFileSha256" -> {
+                        val path = call.argument<String>("path") ?: ""
+                        Thread {
+                            val hash = AppUpdateInstaller.computeFileSha256(path)
+                            mainHandler.post { result.success(hash) }
+                        }.start()
+                    }
+                    "openExternalUrl" -> {
+                        val url = call.argument<String>("url") ?: ""
+                        result.success(AppUpdateInstaller.openExternalUrl(this, url))
                     }
                     "getNotifStatus" -> {
                         val preferredStyle = call.argument<String>("preferredStyle") ?: "auto"
@@ -239,6 +294,108 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        val bgmCh = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, BGM_CHANNEL)
+        bgmChannel = bgmCh
+        val engine = SchaleBgmEngine.getInstance(this)
+        bgmEngine = engine
+        engine.listener = object : SchaleBgmEngine.Listener {
+            override fun onControlAction(action: String) {
+                mainHandler.post {
+                    try {
+                        bgmChannel?.invokeMethod("onBgmControl", mapOf("action" to action))
+                    } catch (_: Throwable) {}
+                }
+            }
+
+            override fun onTrackCompleted(path: String) {
+                mainHandler.post {
+                    try {
+                        bgmChannel?.invokeMethod("onBgmTrackComplete", mapOf("path" to path))
+                    } catch (_: Throwable) {}
+                }
+            }
+
+            override fun onPlaybackStateChanged(state: Map<String, Any?>) {
+                mainHandler.post {
+                    try {
+                        bgmChannel?.invokeMethod("onBgmStateChanged", state)
+                    } catch (_: Throwable) {}
+                }
+            }
+        }
+
+        bgmCh.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "pickBgmFiles" -> {
+                    pendingBgmPickResult?.success(emptyList<Map<String, Any>>())
+                    pendingBgmPickResult = result
+                    try {
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "audio/*"
+                            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                        }
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(intent, REQ_PICK_BGM_FILES)
+                    } catch (e: Throwable) {
+                        pendingBgmPickResult = null
+                        result.error("PICK_BGM_FAILED", e.message, null)
+                    }
+                }
+                "playTrack" -> {
+                    val path = call.argument<String>("path") ?: ""
+                    val title = call.argument<String>("title") ?: ""
+                    val artist = call.argument<String>("artist") ?: "本地导入"
+                    val sceneLabel = call.argument<String>("sceneLabel") ?: "夏莱大厅"
+                    val loopSingle = call.argument<Boolean>("loopSingle") ?: false
+                    val volume = call.argument<Double>("volume")?.toFloat()
+                    val ok = engine.playTrack(path, title, artist, sceneLabel, loopSingle, volume)
+                    result.success(ok)
+                }
+                "pause" -> {
+                    val keepNotif = call.argument<Boolean>("keepNotification") ?: true
+                    engine.pause(keepNotif)
+                    result.success(true)
+                }
+                "resume" -> {
+                    result.success(engine.resume())
+                }
+                "stop" -> {
+                    engine.stop()
+                    result.success(true)
+                }
+                "seekTo" -> {
+                    val pos = call.argument<Int>("positionMs") ?: 0
+                    engine.seekTo(pos)
+                    result.success(true)
+                }
+                "setVolume" -> {
+                    val vol = (call.argument<Double>("volume") ?: 0.55).toFloat()
+                    engine.setVolume(vol)
+                    result.success(true)
+                }
+                "setLoopSingle" -> {
+                    val loop = call.argument<Boolean>("loopSingle") ?: false
+                    engine.setLoopSingle(loop)
+                    result.success(true)
+                }
+                "setBackgroundPlayback" -> {
+                    val enabled = call.argument<Boolean>("enabled") ?: true
+                    engine.backgroundPlayback = enabled
+                    result.success(true)
+                }
+                "getState" -> {
+                    result.success(engine.getStateMap())
+                }
+                "deleteTrackFile" -> {
+                    val path = call.argument<String>("path") ?: ""
+                    engine.deleteLocalTrackFile(path)
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -299,6 +456,50 @@ class MainActivity : FlutterActivity() {
             } catch (e: Throwable) {
                 cb.error("AUDIO_COPY_FAILED", e.message, null)
             }
+        } else if (requestCode == REQ_PICK_SFX_ZIP) {
+            val cb = pendingSfxZipResult
+            pendingSfxZipResult = null
+            if (cb == null) return
+            val uri = data?.data
+            if (resultCode != Activity.RESULT_OK || uri == null) {
+                cb.success(null)
+                return
+            }
+            Thread {
+                try {
+                    val res = contentResolver.openInputStream(uri)?.use { stream ->
+                        soundEngine?.importSfxPackZip(stream)
+                    }
+                    mainHandler.post { cb.success(res) }
+                } catch (e: Throwable) {
+                    mainHandler.post { cb.error("ZIP_IMPORT_FAILED", e.message, null) }
+                }
+            }.start()
+        } else if (requestCode == REQ_PICK_BGM_FILES) {
+            val cb = pendingBgmPickResult
+            pendingBgmPickResult = null
+            if (cb == null) return
+            if (resultCode != Activity.RESULT_OK || data == null) {
+                cb.success(emptyList<Map<String, Any>>())
+                return
+            }
+            val uris = mutableListOf<android.net.Uri>()
+            val clip = data.clipData
+            if (clip != null) {
+                for (i in 0 until clip.itemCount) {
+                    clip.getItemAt(i)?.uri?.let { uris.add(it) }
+                }
+            } else {
+                data.data?.let { uris.add(it) }
+            }
+            val engine = bgmEngine ?: SchaleBgmEngine.getInstance(this)
+            Thread {
+                val imported = mutableListOf<Map<String, Any>>()
+                for (u in uris) {
+                    engine.importAudioUri(u)?.let { imported.add(it) }
+                }
+                mainHandler.post { cb.success(imported) }
+            }.start()
         }
     }
 
@@ -322,13 +523,27 @@ class MainActivity : FlutterActivity() {
         soundEngine = BaSoundEngine(this)
     }
 
+    override fun onStart() {
+        super.onStart()
+        bgmEngine?.onActivityForegrounded()
+    }
+
     override fun onResume() {
         super.onResume()
         applyRefreshRate()
     }
 
+    override fun onStop() {
+        bgmEngine?.onActivityBackgrounded()
+        super.onStop()
+    }
+
     override fun onDestroy() {
         stopAllAudio()
+        if (bgmEngine?.backgroundPlayback != true) {
+            bgmEngine?.stop()
+        }
+        bgmEngine?.listener = null
         soundEngine?.release()
         soundEngine = null
         try {
@@ -339,6 +554,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun notifyTtsDone() {
+        bgmEngine?.setDuckedByTts(false)
         mainHandler.post {
             try {
                 deviceChannel?.invokeMethod("onTtsDone", null)
@@ -347,6 +563,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun stopAllAudio() {
+        bgmEngine?.setDuckedByTts(false)
         try {
             mediaPlayer?.let { mp ->
                 if (mp.isPlaying) mp.stop()
@@ -366,6 +583,7 @@ class MainActivity : FlutterActivity() {
             return
         }
         try {
+            bgmEngine?.setDuckedByTts(true)
             val bytes = Base64.decode(b64, Base64.DEFAULT)
             val file = File(cacheDir, "tts_current.mp3")
             file.writeBytes(bytes)
@@ -412,6 +630,7 @@ class MainActivity : FlutterActivity() {
         }
         val runSpeak = {
             try {
+                bgmEngine?.setDuckedByTts(true)
                 systemTts?.setLanguage(Locale.SIMPLIFIED_CHINESE)
                 systemTts?.setSpeechRate(speed)
                 systemTts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ai_pulse_utt")

@@ -417,6 +417,17 @@ class SettingsController extends StateNotifier<AppSettings> {
     BaHaptics.playSfx(slot, force: true);
   }
 
+  Future<void> applyCustomSfxMap(Map<String, String> nextMap) async {
+    await _commit(state.copyWith(customSfxPaths: Map<String, String>.from(nextMap)));
+    BaHaptics.playSfx('celebrate', force: true);
+  }
+
+  Future<void> clearAllCustomSfx() async {
+    await BaHaptics.clearCustomSfx();
+    await _commit(state.copyWith(customSfxPaths: const {}));
+    BaHaptics.playSfx('click', force: true);
+  }
+
   Future<void> setFluidCloudAutoRaid(bool value) async {
     await _commit(state.copyWith(fluidCloudAutoRaid: value));
     BaHaptics.selection();

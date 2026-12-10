@@ -106,6 +106,31 @@ class BaHaptics {
     } catch (_) {}
   }
 
+  /// 一键导入本地 .zip 音效皮肤包，自动匹配并覆盖 BaSoundEngine 的 8 个槽位
+  static Future<({List<String> matchedSlots, Map<String, String> paths})?>
+      pickSfxPackZip() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
+    try {
+      final raw = await _channel.invokeMapMethod<String, dynamic>('pickSfxPackZip');
+      if (raw == null) return null;
+      final matched = (raw['matchedSlots'] as List? ?? const [])
+          .map((e) => e.toString())
+          .toList();
+      final paths = <String, String>{};
+      final rawPaths = raw['paths'];
+      if (rawPaths is Map) {
+        for (final entry in rawPaths.entries) {
+          if (entry.value != null) {
+            paths[entry.key.toString()] = entry.value.toString();
+          }
+        }
+      }
+      return (matchedSlots: matched, paths: paths);
+    } catch (_) {
+      return null;
+    }
+  }
+
   // ---------- 全机型实况胶囊（流体云 / 焦点通知 / 夏莱进度卡）& 通知系统代理 ----------
 
   static Future<DeviceLiveStatus> getNotifStatus({

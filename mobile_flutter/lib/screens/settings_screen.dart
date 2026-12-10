@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/api_models.dart';
+import '../providers/bgm_provider.dart';
 import '../providers/settings_provider.dart';
 import '../theme/ba_tokens.dart';
 import '../utils/ba_haptics.dart';
 import '../widgets/ba_motion.dart';
 import '../widgets/ba_schale_ui.dart';
 import '../widgets/ba_sfx_fluid_settings_cards.dart';
+import '../widgets/ba_update_card_and_dialog.dart';
+import '../widgets/schale_bgm_sheet.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -393,13 +396,87 @@ class SettingsScreen extends ConsumerWidget {
 
                         const SizedBox(height: 14),
 
+                        // 4.5 夏莱学习随身听（内置本地音乐播放器）
+                        Consumer(
+                          builder: (context, ref, _) {
+                            final bgm = ref.watch(bgmProvider);
+                            final cur = bgm.currentTrack;
+                            return BaCardShell(
+                              radius: 24,
+                              padding: const EdgeInsets.all(18),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 38,
+                                    height: 38,
+                                    decoration: BoxDecoration(
+                                      color: BaColors.brandSoft,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Icon(
+                                      bgm.playing
+                                          ? Icons.graphic_eq_rounded
+                                          : Icons.headphones_rounded,
+                                      color: BaColors.brandPrimary,
+                                      size: 20,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          '夏莱学习随身听（BGM 播放器）',
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w900,
+                                            color: BaColors.inkPrimary,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          bgm.tracks.isEmpty
+                                              ? '从手机导入本地歌单 · 场景切歌 · TTS 自动闪避'
+                                              : '${bgm.playing ? "正在播放" : "已导入 ${bgm.tracks.length} 首"}：${cur?.title ?? ""}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            color: BaColors.inkSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  FilledButton.tonal(
+                                    onPressed: () {
+                                      BaHaptics.selection();
+                                      showSchaleBgmSheet(context);
+                                    },
+                                    child: const Text('打开'),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+
+                        const SizedBox(height: 14),
+
                         // 5. BA 按键音效与本地自定义音频
                         const BaSfxSettingsCard(),
 
                         const SizedBox(height: 14),
 
-                        // 6. 一加 ColorOS 17 流体云与离线定时学习提醒
+                        // 6. 全机型实况胶囊与离线定时学习提醒
                         const BaFluidCloudNotifCard(),
+
+                        const SizedBox(height: 14),
+
+                        // 7. 软件版本检测与在线更新
+                        const BaUpdateSettingsCard(),
 
                         const SizedBox(height: 16),
 

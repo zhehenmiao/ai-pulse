@@ -26,10 +26,14 @@ class BaSfxSettingsCard extends ConsumerWidget {
   ];
 
   static const _customSlots = [
-    ('click', '主按键点击音', '替换所有主按钮与确认键音效'),
-    ('correct', '答题命中音效', '替换刷题/总力战答对音效'),
-    ('gacha_ssr', '抽卡 SSR 逆转音', '替换蓝转粉出彩音效'),
-    ('celebrate', '通关/升级欢呼音', '替换三星过关与升级音效'),
+    ('click', '主按键点击音', '替换所有主按钮与确认键音效（click / tap）'),
+    ('select', '轻切换音效', '替换筛选标签与轻点切换音（select / tab）'),
+    ('page', '翻页滑动音效', '替换翻卡与切页过渡音（page / flip）'),
+    ('correct', '答题命中音效', '替换刷题/总力战答对音效（correct / ok）'),
+    ('wrong', '答错提示音效', '替换答错温和提示音（wrong / error）'),
+    ('gacha_ssr', '抽卡 SSR 逆转音', '替换蓝转粉出彩音效（gacha_ssr / ssr）'),
+    ('celebrate', '通关/升级欢呼音', '替换三星过关与升级音效（celebrate / clear）'),
+    ('boot', '开屏接入音效', '替换什亭之匣开屏接入音（boot / intro）'),
   ];
 
   @override
@@ -204,15 +208,93 @@ class BaSfxSettingsCard extends ConsumerWidget {
               ],
             ),
             const Divider(height: 22, color: BaColors.borderSubtle),
-            const Text(
-              '导入你自己的本地音效（可选 · 支持 .wav / .mp3 / .ogg）',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: BaColors.inkSecondary,
-              ),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    '导入本地音效（支持单槽替换或 .zip 皮肤包一键导入）',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: BaColors.inkSecondary,
+                    ),
+                  ),
+                ),
+                if (s.customSfxPaths.isNotEmpty)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                    ),
+                    onPressed: () => ctrl.clearAllCustomSfx(),
+                    child: const Text(
+                      '全部还原',
+                      style: TextStyle(fontSize: 11.5),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: BaColors.brandSoft,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: BaColors.borderSky),
+              ),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '一键导入 .zip 音效皮肤包',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                            color: BaColors.inkPrimary,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          '压缩包内按 click / select / page / correct / wrong / gacha_ssr / celebrate / boot 命名即可自动匹配',
+                          style: TextStyle(
+                            fontSize: 11,
+                            height: 1.35,
+                            color: BaColors.inkSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.icon(
+                    onPressed: () async {
+                      final res = await BaHaptics.pickSfxPackZip();
+                      if (res != null) {
+                        await ctrl.applyCustomSfxMap(res.paths);
+                        if (context.mounted) {
+                          final msg = res.matchedSlots.isEmpty
+                              ? '未在压缩包内匹配到标准音效文件名（支持 .wav/.ogg/.mp3/.m4a）'
+                              : '已导入 ${res.matchedSlots.length} 个音效槽位：${res.matchedSlots.join(" / ")}';
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(SnackBar(content: Text(msg)));
+                        }
+                      }
+                    },
+                    icon: const Icon(Icons.folder_zip_rounded, size: 16),
+                    label: const Text('导入包'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
             for (final (slot, title, hint) in _customSlots) ...[
               Container(
                 margin: const EdgeInsets.only(bottom: 8),

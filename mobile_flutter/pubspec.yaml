@@ -1,7 +1,7 @@
 name: ai_pulse
 description: 智阶 · AI Pulse — 大厂 AI Agent 实习面试通关 Flutter 动效版（碧蓝档案配色）
 publish_to: 'none'
-version: 2.0.0+1
+version: 2.2.0+3
 
 environment:
   sdk: '>=3.5.0 <4.0.0'

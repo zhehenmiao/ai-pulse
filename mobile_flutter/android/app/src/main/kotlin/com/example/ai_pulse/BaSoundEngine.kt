@@ -6,8 +6,10 @@ import android.media.SoundPool
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.zip.ZipInputStream
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.min
@@ -128,6 +130,109 @@ class BaSoundEngine(private val context: Context) {
     fun clearAllCustomSlots() {
         customDir().listFiles()?.forEach { it.delete() }
         loadAllSlots()
+    }
+
+    fun getCustomSlotPaths(): Map<String, String> {
+        val out = mutableMapOf<String, String>()
+        for (key in ALL_KEYS) {
+            customFileFor(key)?.let { out[key] = it.absolutePath }
+        }
+        return out
+    }
+
+    /**
+     * Imports a user-supplied .zip SFX skin pack safely (Zip Slip protected, <=3MB per entry).
+     * Automatically maps filenames (and common aliases) to all 8 BaSoundEngine slots.
+     */
+    fun importSfxPackZip(inputStream: InputStream): Map<String, Any> {
+        val allowedExts = setOf("wav", "ogg", "mp3", "m4a")
+        val maxEntryBytes = 3 * 1024 * 1024L
+        val aliases = mapOf(
+            "click" to "click",
+            "tap" to "click",
+            "button" to "click",
+            "confirm" to "click",
+            "select" to "select",
+            "tab" to "select",
+            "switch" to "select",
+            "page" to "page",
+            "swipe" to "page",
+            "flip" to "page",
+            "correct" to "correct",
+            "ok" to "correct",
+            "pass" to "correct",
+            "hit" to "correct",
+            "wrong" to "wrong",
+            "error" to "wrong",
+            "fail" to "wrong",
+            "miss" to "wrong",
+            "gacha_ssr" to "gacha_ssr",
+            "gacha" to "gacha_ssr",
+            "ssr" to "gacha_ssr",
+            "pink" to "gacha_ssr",
+            "celebrate" to "celebrate",
+            "victory" to "celebrate",
+            "clear" to "celebrate",
+            "levelup" to "celebrate",
+            "boot" to "boot",
+            "login" to "boot",
+            "start" to "boot",
+            "intro" to "boot",
+        )
+
+        val dir = customDir()
+        val matched = mutableListOf<String>()
+        val paths = mutableMapOf<String, String>()
+        val ts = System.currentTimeMillis()
+
+        ZipInputStream(inputStream).use { zis ->
+            var entry = zis.nextEntry
+            while (entry != null) {
+                if (!entry.isDirectory) {
+                    // Use basename only to prevent Zip Slip path traversal
+                    val rawName = entry.name.replace('\\', '/').substringAfterLast('/')
+                    if (rawName.isNotEmpty() && !rawName.startsWith(".") && !rawName.startsWith("__MACOSX")) {
+                        val ext = rawName.substringAfterLast('.', "").lowercase()
+                        val stem = rawName.substringBeforeLast('.', rawName)
+                            .lowercase()
+                            .replace(Regex("[^a-z0-9_]"), "")
+                        val slot = aliases[stem]
+                        if (slot != null && ext in allowedExts) {
+                            val outBuf = ByteArrayOutputStream()
+                            val tmp = ByteArray(8192)
+                            var total = 0L
+                            var exceeded = false
+                            while (true) {
+                                val read = zis.read(tmp)
+                                if (read <= 0) break
+                                total += read
+                                if (total > maxEntryBytes) {
+                                    exceeded = true
+                                    break
+                                }
+                                outBuf.write(tmp, 0, read)
+                            }
+                            if (!exceeded && total > 0L) {
+                                dir.listFiles()?.forEach { old ->
+                                    if (old.name.startsWith("${slot}_")) old.delete()
+                                }
+                                val dest = File(dir, "${slot}_${ts}.$ext")
+                                FileOutputStream(dest).use { it.write(outBuf.toByteArray()) }
+                                reloadSlot(slot)
+                                if (slot !in matched) matched.add(slot)
+                                paths[slot] = dest.absolutePath
+                            }
+                        }
+                    }
+                }
+                zis.closeEntry()
+                entry = zis.nextEntry
+            }
+        }
+        return mapOf(
+            "matchedSlots" to matched,
+            "paths" to getCustomSlotPaths(),
+        )
     }
 
     fun play(key: String) {

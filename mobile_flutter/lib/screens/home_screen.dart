@@ -5,12 +5,14 @@ import '../providers/app_provider.dart';
 import '../providers/campaign_provider.dart';
 import '../providers/gacha_provider.dart';
 import '../providers/settings_provider.dart';
+import '../providers/update_provider.dart';
 import '../theme/ba_tokens.dart';
 import '../utils/ba_haptics.dart';
 import '../widgets/ba_game_chrome.dart';
 import '../widgets/ba_motion.dart';
 import '../widgets/ba_schale_ui.dart';
 import '../widgets/momo_tutor_sheet.dart';
+import '../widgets/schale_bgm_sheet.dart';
 import 'campaign_hub_screen.dart';
 import 'glossary_screen.dart';
 import 'mission_stages_screen.dart';
@@ -37,6 +39,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _hideHud = false;
   int _greetingIdx = 0;
   String? _lastPinnedCapsuleSig;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(updateProvider.notifier).checkOnStartupIfNeeded();
+      }
+    });
+  }
 
   void _pushPinnedStudyCapsule({
     required AppSettings settings,
@@ -441,6 +453,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final settings = ref.watch(settingsProvider);
     final gacha = ref.watch(gachaProvider);
     final campaign = ref.watch(campaignProvider);
+    final updateState = ref.watch(updateProvider);
     final summary = app.summary;
 
     final totalXp = (summary?.user.xp ?? 0) + campaign.bonusXp;
@@ -610,21 +623,43 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         baPageRoute(const SettingsScreen()),
                                       );
                                     },
-                                    child: Container(
-                                      width: 34,
-                                      height: 30,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withValues(alpha: 0.92),
-                                        borderRadius: BorderRadius.circular(9),
-                                        border: Border.all(
-                                          color: BaColors.borderSky,
+                                    child: Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        Container(
+                                          width: 34,
+                                          height: 30,
+                                          decoration: BoxDecoration(
+                                            color: Colors.white.withValues(alpha: 0.92),
+                                            borderRadius: BorderRadius.circular(9),
+                                            border: Border.all(
+                                              color: BaColors.borderSky,
+                                            ),
+                                          ),
+                                          child: const Icon(
+                                            Icons.settings_rounded,
+                                            size: 17,
+                                            color: BaColors.inkPrimary,
+                                          ),
                                         ),
-                                      ),
-                                      child: const Icon(
-                                        Icons.settings_rounded,
-                                        size: 17,
-                                        color: BaColors.inkPrimary,
-                                      ),
+                                        if (updateState.shouldShowBadge)
+                                          Positioned(
+                                            top: -2,
+                                            right: -2,
+                                            child: Container(
+                                              width: 9,
+                                              height: 9,
+                                              decoration: BoxDecoration(
+                                                color: SchaleTokens.ssrPink,
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: Colors.white,
+                                                  width: 1.5,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
                                     ),
                                   ),
                                 ],
@@ -656,6 +691,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         ),
                                       ),
                                     ),
+                                  const Padding(
+                                    padding: EdgeInsets.only(right: 6),
+                                    child: SchaleLobbyBgmPill(),
+                                  ),
                                   BaPressable(
                                     onTap: () {
                                       BaHaptics.selection();

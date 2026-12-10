@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/app_provider.dart';
+import '../providers/bgm_provider.dart';
 import '../providers/gacha_provider.dart';
 import '../providers/glossary_guide_provider.dart';
 import '../providers/settings_provider.dart';
@@ -26,6 +27,22 @@ class RecruitScreen extends ConsumerStatefulWidget {
 class _RecruitScreenState extends ConsumerState<RecruitScreen> {
   String? _toastText;
   GachaRarity? _albumRarityFilter; // null = 全部
+  late final BgmController _bgmCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _bgmCtrl = ref.read(bgmProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _bgmCtrl.enterScene(BgmScene.recruit);
+    });
+  }
+
+  @override
+  void dispose() {
+    _bgmCtrl.enterScene(BgmScene.lobby);
+    super.dispose();
+  }
 
   void _showToast(String msg) {
     setState(() => _toastText = msg);
